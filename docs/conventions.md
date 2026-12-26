@@ -6,10 +6,11 @@ submódulo `.core-ai`. Aquí solo va lo que es exclusivo de este proyecto.
 
 ## Seguridad
 
-- El repositorio y la página son públicos: **nunca** se escriben en el código claves, llaves de Google
-  ni precios reales. Toda variable `VITE_*` termina en el JavaScript publicado.
-- La clave solo se valida en `apps-script/Codigo.gs`. La página no la guarda ni la compara.
-- La parte web del script solo lee, y solo la primera pestaña y la carpeta elegida.
+- El repositorio y la página son públicos: **nunca** se escriben en el código enlaces de carpetas,
+  secretos de Google ni precios reales. Toda variable `VITE_*` termina en el JavaScript publicado.
+- Para leer se usa la llave de API; el permiso de escritura solo se pide al crear un catálogo, con el
+  alcance `drive.file`, y no se guarda.
+- La app nunca comparte una carpeta con permiso de edición.
 - Si la app necesita conectarse con otro sitio, se agrega a la política de `vite.config.ts`.
 
 ## Letreros
@@ -21,7 +22,7 @@ submódulo `.core-ai`. Aquí solo va lo que es exclusivo de este proyecto.
 
 - [ ] Si se tocó el letrero o la hoja: se probaron el PNG y el PDF con medianos y pequeños, con
       nombres y precios largos.
-- [ ] Si se tocó `Codigo.gs`: se probaron una clave errónea, el bloqueo y un pase vencido, y el merge
-      request avisa que hay que volver a publicar el script.
+- [ ] Si se tocó la conexión: se probaron un enlace que no es de carpeta, una carpeta sin compartir, y
+      crear un catálogo y abrirlo.
 - [ ] La exportación se probó en la versión de producción (`npm run build && npm run preview`): la
       política de seguridad no se aplica en `dev`.

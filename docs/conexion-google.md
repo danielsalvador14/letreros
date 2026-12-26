@@ -1,77 +1,75 @@
-# Conectar la hoja de cálculo
+# Conexión con Google Drive
 
-Se hace una sola vez, con tu cuenta de Google. La hoja y las fotos quedan privadas: la app solo
-recibe datos si escribes la clave.
-
-## 1. Hoja y fotos
-
-1. Crea una carpeta en Google Drive para las fotos (JPG, PNG o WebP; hasta 15 MB cada una). Las
-   fotos HEIC de iPhone no sirven: conviértelas a JPG.
-2. Crea una hoja de cálculo nueva. La app lee la **primera pestaña**.
-
-## 2. Script
-
-1. En la hoja: **Extensiones → Apps Script**.
-2. Borra lo que haya y pega el contenido de [`apps-script/Codigo.gs`](../apps-script/Codigo.gs).
-3. En **Configuración del proyecto** (engrane) activa **Mostrar el archivo de manifiesto
-   "appsscript.json" en el editor**. Ábrelo y pega el de
-   [`apps-script/appsscript.json`](../apps-script/appsscript.json): limita los permisos a esa hoja y a
-   leer Drive.
-4. Guarda y recarga la hoja de cálculo. Aparece el menú **Letreros**.
-
-## 3. Menú «Letreros»
-
-La primera vez Google pide permiso y avisa que no ha verificado la app, porque el script es tuyo:
-entra en **Configuración avanzada → Ir a…** y acepta.
-
-1. **Preparar encabezados**: escribe la fila 1 en una hoja vacía.
-2. **Elegir carpeta de fotos**: pega el enlace de la carpeta.
-3. **Cambiar la clave**: mínimo 16 caracteres. Usa 4 o 5 palabras al azar, que no uses en otro sitio.
-
-## 4. Publicar el script
-
-1. En Apps Script: **Implementar → Nueva implementación → Aplicación web**.
-2. Ejecutar como: **Yo**. Quién tiene acceso: **Cualquier persona**. (Cualquiera puede llamar al
-   script, pero sin la clave no devuelve nada.)
-3. Copia la URL que termina en `/exec`.
-4. En GitHub: **Settings → Secrets and variables → Actions → Variables → New repository variable**,
-   con el nombre `SCRIPT_URL` y la URL como valor.
-5. En **Actions → Publicar en GitHub Pages**, pulsa **Run workflow**.
-
-Para desarrollo, pon la misma URL en `.env.local` (no se sube al repositorio):
+Cada catálogo es una carpeta de Drive compartida por enlace como **solo lectura**. La app la lee a
+partir del enlace, que se guarda solo en tu navegador.
 
 ```
-VITE_SCRIPT_URL=https://script.google.com/macros/s/…/exec
+Letreros/            compartida: cualquier persona con el enlace, lector
+├─ Precios           hoja de cálculo; se lee la primera pestaña
+└─ fotos/            JPG, PNG o WebP de hasta 25 MB
 ```
 
-Si después cambias `Codigo.gs`, publícalo en **Implementar → Gestionar implementaciones → Editar →
-Versión nueva**; así la URL no cambia.
+## Crear un catálogo
+
+En la app: **Crear un catálogo nuevo → Continuar con Google**. La app crea la carpeta en tu Drive, la
+comparte y te da el enlace. Después llena la hoja y sube las fotos desde Drive.
+
+También puedes armar la carpeta a mano, con esa misma estructura, y compartirla. Las fotos HEIC de
+iPhone no sirven: conviértelas a JPG.
 
 ## Columnas
 
 | Columna | Qué lleva |
 |---|---|
-| `activo` | Vacía o «sí» para mostrarlo; «no» o casilla sin marcar para ocultarlo |
+| `activo` | Vacía o «sí» para mostrarlo; «no» para ocultarlo |
 | `nombre` | Obligatorio |
 | `descripcion` | Opcional: «Hot Nuts Habanero» |
 | `precio` | Obligatorio, mayor que cero |
 | `cantidad` | «250 g», «pieza», «paquete» |
 | `tipo` | `mediano` o `pequeño` |
-| `foto` | Nombre del archivo en la carpeta, con o sin extensión |
+| `foto` | Nombre del archivo en `fotos`, con o sin extensión |
 | `precio2`, `cantidad2`, `precio3`, `cantidad3` | Opcionales: precios secundarios |
 
 El orden de las columnas no importa. Puedes agregar otras; la app no las muestra.
 
+## Configurar Google Cloud (una sola vez)
+
+Es gratis y no pide tarjeta.
+
+1. Entra a <https://console.cloud.google.com> y crea un proyecto llamado `letreros`.
+2. **APIs y servicios → Biblioteca**: habilita **Google Drive API** y **Google Sheets API**.
+3. **Credenciales → Crear credenciales → Clave de API**. Edítala y limítala:
+   - Restricciones de aplicación: **Sitios web**, con `https://danielsalvador14.github.io/*` y
+     `http://localhost:5173/*`.
+   - Restricciones de API: solo **Google Drive API** y **Google Sheets API**.
+4. **Pantalla de consentimiento de OAuth**: tipo **Externo**, con tu correo. En **Acceso a los datos**
+   agrega solo `.../auth/drive.file`. En **Público**, pulsa **Publicar la app** o agrégate como usuario
+   de prueba.
+5. **Credenciales → Crear credenciales → ID de cliente de OAuth**, tipo **Aplicación web**. En
+   **Orígenes autorizados de JavaScript** pon `https://danielsalvador14.github.io` y
+   `http://localhost:5173`. No hace falta el secreto del cliente: **no lo copies a ningún lado**.
+6. En GitHub: **Settings → Secrets and variables → Actions → Variables**, crea `GOOGLE_API_KEY` y
+   `GOOGLE_CLIENT_ID`.
+7. En **Actions → Publicar en GitHub Pages**, pulsa **Run workflow**.
+
+Para desarrollo, pon los mismos valores en `.env.local` (no se sube al repositorio):
+
+```
+VITE_GOOGLE_API_KEY=…
+VITE_GOOGLE_CLIENT_ID=…apps.googleusercontent.com
+```
+
 ## Seguridad
 
-- **En el repositorio no hay ninguna llave.** Un `.env` cifrado no serviría: Vite escribe sus valores
-  en el JavaScript publicado y cualquiera los leería.
-- La clave se valida en Google y se guarda como hash en las propiedades del script. El navegador
-  conserva un pase de hasta 6 horas, solo hasta que cierras la pestaña.
-- Tras 10 intentos fallidos nadie puede entrar durante 10 minutos; las sesiones abiertas siguen.
-- Quien tenga la clave puede ver todas las columnas de la primera pestaña y las fotos. **No pongas
-  ahí costos ni datos privados**; usa otra pestaña.
-- Quien pueda **editar** la hoja puede ver y cambiar el script: compártela solo con gente de
-  confianza.
-- Si la clave se filtra, cámbiala desde el menú: todas las sesiones se cierran al momento.
-- Activa la verificación en dos pasos en Google y en GitHub.
+- **El enlace es la clave.** No se puede adivinar, pero no vence, y quien lo reciba puede reenviarlo.
+- Quien lo tenga ve **toda** la carpeta, con todas las pestañas de la hoja. **No guardes ahí costos,
+  proveedores ni datos privados.**
+- Compártela siempre como **lector**. Con permiso de edición, cualquiera con el enlace podría cambiar
+  tus precios.
+- Para quitar el acceso, deja de compartir la carpeta. El mismo enlace vuelve a servir si la compartes
+  otra vez; para uno distinto, crea otro catálogo.
+- La llave de API y el ID de cliente se ven en la página y no son secretos: no abren nada privado. Las
+  restricciones evitan que otros sitios gasten tu cuota.
+- Al crear un catálogo, la app solo puede tocar los archivos que ella misma crea. El permiso dura una
+  hora y no se guarda.
+- En una computadora compartida, borra el catálogo de la pantalla inicial con el bote de basura.
