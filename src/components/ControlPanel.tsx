@@ -1,82 +1,177 @@
-import { useState, type ChangeEvent } from 'react';
-import { Download } from 'lucide-react';
-import PageSection from './PageSection';
-import { ColorField, FieldLabel, Section, Segmented, TextField } from './ui';
-import { downloadConfig, parseConfig } from '../lib/config';
+import { Download, Image, LogOut, RefreshCw, Search } from 'lucide-react';
+import SignList from './SignList';
+import { ColorField, FieldLabel, Section, Segmented, Toggle } from './ui';
+import { fold } from '../lib/catalog';
 import { DEFAULT_SETTINGS } from '../lib/defaults';
-import { EXPORT_DPI_OPTIONS, exceedsCanvasLimit, type Geometry } from '../lib/dimensions';
-import type { Settings } from '../lib/types';
+import { EXPORT_DPI_OPTIONS } from '../lib/dimensions';
+import type { PhotoMap } from '../lib/photos';
+import type { Catalog, Settings, Sign, SignSize } from '../lib/types';
 
-interface ControlPanelProps {
-  width: number;
-  settings: Settings;
-  geo: Geometry;
-  exporting: boolean;
-  message: string;
-  onSettings: (s: Settings) => void;
-  onExport: () => void;
+export type SizeFilter = SignSize | 'todos';
+
+export interface Filter {
+  text: string;
+  size: SizeFilter;
 }
 
-const buttonCls = 'flex-1 rounded-md border border-slate-700 px-2 py-1.5 text-center text-xs hover:bg-slate-800';
+interface ControlPanelProps {
+  catalog: Catalog | null;
+  photos: PhotoMap;
+  settings: Settings;
+  filter: Filter;
+  excluded: ReadonlySet<string>;
+  active: Sign | null;
+  demo: boolean;
+  loading: boolean;
+  /** Texto del avance mientras se exporta; vacío si no se está exportando. */
+  progress: string;
+  message: string;
+  /** Fotos de los letreros elegidos que siguen cargando. */
+  pendingPhotos: number;
+  selectedCount: number;
+  onSettings: (s: Settings) => void;
+  onFilter: (f: Filter) => void;
+  onExcluded: (ids: ReadonlySet<string>) => void;
+  onOpen: (id: string) => void;
+  onReload: () => void;
+  onClose: () => void;
+  onPdf: () => void;
+  onPng: () => void;
+}
 
-export default function ControlPanel({ width, settings, geo, exporting, message, onSettings, onExport }: ControlPanelProps) {
-  const [error, setError] = useState('');
-  const set = (patch: Partial<Settings>) => onSettings({ ...settings, ...patch });
-  const tooBig = exceedsCanvasLimit(geo.exportPx);
+const D = DEFAULT_SETTINGS;
+const iconCls = 'flex items-center gap-1.5 rounded-md border border-slate-700 px-2.5 py-1.5 text-xs hover:bg-slate-800 disabled:opacity-50';
+const linkCls = 'py-1 text-xs text-slate-400 underline hover:text-slate-200';
+const downloadCls = 'flex flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-semibold disabled:opacity-50';
 
-  const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
-    const input = e.currentTarget;
-    const file = input.files?.[0];
-    if (!file) return;
-    try {
-      onSettings(parseConfig(await file.text()));
-      setError('');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo leer el archivo.');
-    }
-    input.value = '';
+export default function ControlPanel(props: ControlPanelProps) {
+  const { catalog, photos, settings, filter, excluded, active, demo, loading, progress, message, pendingPhotos, selectedCount } = props;
+  const set = (patch: Partial<Settings>) => props.onSettings({ ...settings, ...patch });
+  const text = fold(filter.text);
+  const visible = (catalog?.signs ?? []).filter(
+    (s) => (filter.size === 'todos' || s.size === filter.size) && fold(`${s.name} ${s.description}`).includes(text),
+  );
+
+  /** Marca o desmarca solo lo que se ve con el filtro actual. */
+  const setVisible = (selected: boolean) => {
+    const next = new Set(excluded);
+    visible.forEach((s) => (selected ? next.delete(s.id) : next.add(s.id)));
+    props.onExcluded(next);
+  };
+  const toggle = (id: string) => {
+    const next = new Set(excluded);
+    if (!next.delete(id)) next.add(id);
+    props.onExcluded(next);
   };
 
   return (
-    <aside style={{ width }} className="flex flex-none flex-col bg-slate-950">
-      <div className="panel-scroll flex-1 overflow-y-auto">
+    <>
+      <div className="panel-scroll min-h-0 flex-1 overflow-y-auto">
         <Section>
-          <TextField label="Título" value={settings.title} def={DEFAULT_SETTINGS.title} maxLength={80} onChange={(title) => set({ title })} />
-          <ColorField label="Color del texto" value={settings.textColor} def={DEFAULT_SETTINGS.textColor} onChange={(textColor) => set({ textColor })} />
-          <ColorField label="Fondo de la hoja" value={settings.pageBg} def={DEFAULT_SETTINGS.pageBg} onChange={(pageBg) => set({ pageBg })} />
-        </Section>
-        <PageSection page={settings.page} geo={geo} onPage={(page) => set({ page })} />
-        <Section>
-          <FieldLabel>Configuración</FieldLabel>
-          <div className="flex gap-2">
-            <button type="button" onClick={() => downloadConfig(settings)} className={buttonCls}>
-              Descargar .json
+          <div className="flex items-center gap-2">
+            <h1 className="flex-1 font-display text-lg font-bold">Letreros</h1>
+            <button type="button" onClick={props.onReload} disabled={loading || progress !== ''} className={iconCls}>
+              <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> {loading ? 'Cargando…' : 'Actualizar'}
             </button>
-            <label className={`${buttonCls} cursor-pointer`}>
-              Cargar .json
-              <input type="file" accept="application/json,.json" onChange={onFile} className="hidden" />
-            </label>
+            <button type="button" onClick={props.onClose} disabled={progress !== ''} className={iconCls}>
+              <LogOut size={14} /> Salir
+            </button>
           </div>
-          {error && <p className="text-[11px] text-red-300">{error}</p>}
+          {demo && <p className="text-xs text-amber-300">Catálogo de ejemplo: estos precios no son reales.</p>}
+          <label className="flex items-center gap-2 rounded-md border border-slate-700 bg-slate-900 px-2 focus-within:border-amber-500">
+            <Search size={14} className="flex-none text-slate-500" />
+            <input
+              type="search"
+              value={filter.text}
+              onChange={(e) => props.onFilter({ ...filter, text: e.target.value })}
+              placeholder="Buscar producto"
+              aria-label="Buscar producto"
+              className="w-full min-w-0 bg-transparent py-2 text-sm focus:outline-none"
+            />
+          </label>
+          <Segmented<SizeFilter>
+            options={[
+              { value: 'todos', label: 'Todos' },
+              { value: 'mediano', label: 'Medianos' },
+              { value: 'pequeno', label: 'Pequeños' },
+            ]}
+            value={filter.size}
+            onChange={(size) => props.onFilter({ ...filter, size })}
+          />
+          <div className="flex items-center gap-3">
+            <span className="flex-1 text-xs text-slate-400">{selectedCount} para el PDF</span>
+            <button type="button" className={linkCls} onClick={() => setVisible(true)}>
+              Marcar
+            </button>
+            <button type="button" className={linkCls} onClick={() => setVisible(false)}>
+              Desmarcar
+            </button>
+          </div>
+          <SignList signs={visible} photos={photos} excluded={excluded} activeId={active?.id ?? null} onToggle={toggle} onOpen={props.onOpen} />
+          {catalog && !visible.length && <p className="text-sm text-slate-400">{catalog.signs.length ? 'Ningún producto coincide.' : 'La hoja no tiene productos activos.'}</p>}
+          {catalog && catalog.issues.length > 0 && (
+            <details className="rounded-md border border-amber-500/40 px-3 py-2 text-xs text-amber-200" open={catalog.issues.some((i) => i.skipped)}>
+              <summary className="cursor-pointer">
+                {catalog.issues.length === 1 ? '1 aviso' : `${catalog.issues.length} avisos`} de la hoja de cálculo
+              </summary>
+              <ul className="mt-2 space-y-1">
+                {catalog.issues.map(({ row, message: text, skipped }, i) => (
+                  <li key={i}>
+                    Fila {row}: {text}
+                    {skipped && ' No se incluyó.'}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </Section>
+        <Section>
+          <FieldLabel value={settings.veil} def={D.veil} onReset={(veil) => set({ veil })}>
+            Velo sobre la foto
+          </FieldLabel>
+          <Segmented
+            options={[
+              { value: 'dark', label: 'Oscuro' },
+              { value: 'light', label: 'Claro' },
+            ]}
+            value={settings.veil}
+            onChange={(veil) => set({ veil })}
+          />
+          <Toggle label="Logo" checked={settings.showLogo} def={D.showLogo} onChange={(showLogo) => set({ showLogo })} />
+          <Toggle label="Guías de doblez y corte" checked={settings.guides} def={D.guides} onChange={(guides) => set({ guides })} />
+          <ColorField label="Fondo sin foto" value={settings.background} def={D.background} onChange={(background) => set({ background })} />
+          <FieldLabel>Calidad</FieldLabel>
+          <Segmented
+            options={EXPORT_DPI_OPTIONS.map((value) => ({ value, label: `${value} DPI` }))}
+            value={settings.exportDpi}
+            def={D.exportDpi}
+            onChange={(exportDpi) => set({ exportDpi })}
+          />
         </Section>
       </div>
-      <footer className="space-y-2 border-t border-slate-800 px-5 py-4">
-        <Segmented
-          options={EXPORT_DPI_OPTIONS.map((value) => ({ value, label: `${value} DPI` }))}
-          value={settings.exportDpi}
-          onChange={(exportDpi) => set({ exportDpi })}
-        />
-        <button
-          type="button"
-          disabled={exporting || tooBig}
-          onClick={onExport}
-          className="flex w-full items-center justify-center gap-2 rounded-md bg-amber-500 px-3 py-2 text-sm font-semibold text-slate-950 hover:bg-amber-400 disabled:opacity-50"
-        >
-          <Download size={16} /> {exporting ? 'Generando…' : 'Descargar PNG'}
-        </button>
-        {tooBig && <p className="text-[11px] text-amber-300">La hoja es muy grande para esta calidad. Baja los DPI.</p>}
-        {message && <p className="text-[11px] text-slate-400">{message}</p>}
+      <footer className="flex-none space-y-2 border-t border-slate-800 px-5 py-3">
+        <div className="flex gap-2">
+          <button
+            type="button"
+            disabled={!active || progress !== '' || (active.photo !== null && !photos.has(active.photo))}
+            onClick={props.onPng}
+            className={`${downloadCls} border border-slate-600 hover:bg-slate-800`}
+          >
+            <Image size={16} /> PNG
+          </button>
+          <button
+            type="button"
+            disabled={!selectedCount || progress !== '' || pendingPhotos > 0}
+            onClick={props.onPdf}
+            className={`${downloadCls} bg-amber-500 text-slate-950 hover:bg-amber-400`}
+          >
+            <Download size={16} /> PDF ({selectedCount})
+          </button>
+        </div>
+        <p role="status" className="min-h-4 text-xs text-slate-400">
+          {progress || (pendingPhotos > 0 ? `Cargando fotos: faltan ${pendingPhotos}…` : message || (active ? '' : 'Elige un producto para descargarlo en PNG.'))}
+        </p>
       </footer>
-    </aside>
+    </>
   );
 }
