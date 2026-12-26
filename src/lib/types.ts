@@ -1,20 +1,51 @@
 // Modelo de dominio de la aplicación.
 
 export type ExportDpi = 360 | 720;
-export type PagePresetId = 'carta' | 'oficio-mx' | 'custom';
+export type SignSize = 'mediano' | 'pequeno';
+/** Velo sobre la foto: oscuro con texto blanco o claro con texto negro. */
+export type Veil = 'dark' | 'light';
 
-/** Hoja: medidas y margen en cm. */
-export interface Page {
-  preset: PagePresetId;
-  w: number;
-  h: number;
-  margin: number;
+export interface Price {
+  value: number;
+  /** Cantidad a la que corresponde: «250 g», «pieza», «paquete»; puede ir vacía. */
+  unit: string;
+}
+
+/** Un letrero: una fila de la hoja de cálculo. */
+export interface Sign {
+  /** Estable entre recargas mientras no cambien el nombre, la descripción, el tipo ni la cantidad. */
+  id: string;
+  name: string;
+  description: string;
+  /** El primero es el principal; hasta dos más, secundarios. */
+  prices: readonly [Price, ...Price[]];
+  size: SignSize;
+  /** Nombre exacto del archivo en la carpeta; null si no lleva foto o no se encontró. */
+  photo: string | null;
+}
+
+/** Aviso sobre una fila de la hoja de cálculo. */
+export interface RowIssue {
+  /** Número de fila como se ve en la hoja de cálculo. */
+  row: number;
+  message: string;
+  /** true si la fila no se pudo convertir en letrero. */
+  skipped: boolean;
+}
+
+export interface Catalog {
+  signs: readonly Sign[];
+  issues: readonly RowIssue[];
+  /** Nombre de cada foto y una marca que cambia cuando se reemplaza el archivo. */
+  photoVersions: ReadonlyMap<string, number>;
 }
 
 export interface Settings {
-  page: Page;
   exportDpi: ExportDpi;
-  title: string;
-  pageBg: string;
-  textColor: string;
+  veil: Veil;
+  showLogo: boolean;
+  /** Líneas tenues de doblez y corte. */
+  guides: boolean;
+  /** Fondo de los letreros sin foto. */
+  background: string;
 }

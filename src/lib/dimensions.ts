@@ -1,4 +1,4 @@
-import type { ExportDpi, Page, PagePresetId } from './types';
+import type { ExportDpi, Sign, SignSize } from './types';
 
 // Todas las medidas físicas en centímetros.
 export const CSS_DPI = 96; // 1in CSS = 96px
@@ -10,58 +10,35 @@ export const DEFAULT_EXPORT_DPI: ExportDpi = 360;
 
 export const isExportDpi = (v: unknown): v is ExportDpi => (EXPORT_DPI_OPTIONS as readonly unknown[]).includes(v);
 
-/** Lado máximo del PNG: html-to-image reduce la imagen sin avisar si lo supera. */
-export const MAX_EXPORT_SIDE = 16384;
-
-/** true si el PNG saldría reducido y, por lo tanto, no abriría a tamaño real. */
-export const exceedsCanvasLimit = ({ w, h }: { w: number; h: number }): boolean => w > MAX_EXPORT_SIDE || h > MAX_EXPORT_SIDE;
-
-export interface PagePreset {
-  id: PagePresetId;
-  label: string;
-  w: number | null;
-  h: number | null;
+export interface Size {
+  w: number;
+  h: number;
 }
 
-export const PAGE_PRESETS: readonly PagePreset[] = [
-  { id: 'carta', label: 'Carta', w: 21.59, h: 27.94 },
-  { id: 'oficio-mx', label: 'Oficio México', w: 21.59, h: 34.0 },
-  { id: 'custom', label: 'Personalizado', w: null, h: null },
-];
+/** Hoja carta vertical. El doblez va a la mitad del alto en los dos tipos de letrero. */
+export const SHEET: Size = { w: 21.59, h: 27.94 };
 
-export const PAGE_LIMITS = { minW: 10, maxW: 60, minH: 15, maxH: 80, maxMargin: 3 };
+/** Orilla de cada cara sin texto ni logo: muchas impresoras no imprimen hasta el borde. */
+export const SAFE_MARGIN = 0.8;
 
-export const DEFAULT_PAGE: Page = { preset: 'carta', w: 21.59, h: 27.94, margin: 1 };
+export const SIZE_LABELS: Record<SignSize, string> = { mediano: 'Mediano', pequeno: 'Pequeño' };
 
-const clamp = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v));
+/** Letreros de cada tipo que caben en una hoja, uno junto al otro. */
+export const PER_SHEET: Record<SignSize, number> = { mediano: 1, pequeno: 2 };
 
-export interface Geometry {
-  sheet: Page;
-  usable: { w: number; h: number };
-  sheetPx: { w: number; h: number };
-  exportDpi: ExportDpi;
-  exportPx: { w: number; h: number };
-}
+/** Pieza sin doblar: las dos caras, una sobre otra. */
+export const pieceSize = (size: SignSize): Size => ({ w: SHEET.w / PER_SHEET[size], h: SHEET.h });
 
-/** Geometría de la hoja a partir de settings.page ({ w, h, margin } en cm) y la resolución de exportación. */
-export function getGeometry(page: Page, dpi: ExportDpi = DEFAULT_EXPORT_DPI): Geometry {
-  const usable = { w: page.w - page.margin * 2, h: page.h - page.margin * 2 };
-  return {
-    sheet: page,
-    usable,
-    exportDpi: dpi,
-    sheetPx: { w: page.w * CM_TO_PX, h: page.h * CM_TO_PX },
-    exportPx: { w: Math.round((page.w / 2.54) * dpi), h: Math.round((page.h / 2.54) * dpi) },
-  };
-}
+/** Una cara ya doblada. */
+export const faceSize = (size: SignSize): Size => ({ w: SHEET.w / PER_SHEET[size], h: SHEET.h / 2 });
 
-/** Valida/corrige una página (para configuraciones cargadas). */
-export function sanitizePage(page: Partial<Record<keyof Page, unknown>>): Page {
-  const num = (v: unknown, d: number): number => (typeof v === 'number' && Number.isFinite(v) ? v : d);
-  const w = clamp(num(page.w, DEFAULT_PAGE.w), PAGE_LIMITS.minW, PAGE_LIMITS.maxW);
-  const h = clamp(num(page.h, DEFAULT_PAGE.h), PAGE_LIMITS.minH, PAGE_LIMITS.maxH);
-  const margin = clamp(num(page.margin, DEFAULT_PAGE.margin), 0, Math.min(PAGE_LIMITS.maxMargin, w / 4, h / 4));
-  const wanted = page.preset === undefined ? DEFAULT_PAGE.preset : page.preset;
-  const preset = PAGE_PRESETS.find((x) => x.id === wanted)?.id ?? 'custom';
-  return { preset, w, h, margin };
+export const toExportPx = ({ w, h }: Size, dpi: ExportDpi): Size => ({ w: Math.round((w / 2.54) * dpi), h: Math.round((h / 2.54) * dpi) });
+
+/** Reparte los letreros en hojas de un solo tipo: primero los medianos y luego los pequeños, de dos en dos. */
+export function layoutSheets(signs: readonly Sign[]): Sign[][] {
+  return (['mediano', 'pequeno'] as const).flatMap((size) => {
+    const group = signs.filter((s) => s.size === size);
+    const n = PER_SHEET[size];
+    return Array.from({ length: Math.ceil(group.length / n) }, (_, i) => group.slice(i * n, (i + 1) * n));
+  });
 }
