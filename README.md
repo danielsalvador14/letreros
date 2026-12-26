@@ -20,6 +20,7 @@ hoja carta, se doblan a la mitad y muestran lo mismo por ambos lados.
 | Pequeño | 2 | 10.8 × 14 cm |
 
 Cada letrero lleva nombre, descripción, precio con su cantidad, hasta dos precios más, foto de fondo y
+logo. En cada cara, el texto va en la mitad superior; la inferior se mete en el producto y solo lleva el
 logo. Los precios se cambian en la hoja de cálculo; en la app basta con pulsar **Actualizar**.
 
 La carpeta y la configuración de Google se explican en
