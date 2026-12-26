@@ -16,6 +16,7 @@ submódulo `.core-ai`. Aquí solo va lo que es exclusivo de este proyecto.
 ## Letreros
 
 - Las dos caras son idénticas y la de arriba va girada 180°. El doblez siempre está a la mitad de la hoja.
+- En cada cara, el texto va en la mitad superior. La inferior queda metida en el producto y solo lleva el logo.
 - Una fila con errores se informa y no detiene a las demás.
 
 ## Antes de abrir el merge request
