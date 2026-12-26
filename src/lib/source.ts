@@ -1,97 +1,131 @@
-import { parseCatalog } from './catalog';
+import { fold, parseCatalog } from './catalog';
 import { isRecord } from './config';
 import { DEMO_PHOTOS, DEMO_ROWS } from './demo';
+import { DRIVE, FOLDER_TYPE, GoogleError, read, SHEET_TYPE, SHEETS } from './google';
 import type { Catalog } from './types';
 
-/** De dónde salen los precios y las fotos: la hoja de Google o el catálogo de ejemplo. */
+/** Carpeta de Drive con un catálogo. Su id hace de clave: quien lo tenga puede leerla. */
+export interface Folder {
+  id: string;
+  name: string;
+}
+
+/** De dónde salen los precios y las fotos: una carpeta de Drive o el catálogo de ejemplo. */
 export interface Source {
   demo: boolean;
   loadCatalog: () => Promise<Catalog>;
-  /** Imagen como data URL. */
-  loadPhoto: (name: string) => Promise<string>;
-  close: () => void;
+  loadPhoto: (name: string) => Promise<Blob | string>;
 }
 
-/** El pase venció o se cambió la clave: hay que volver a entrar. */
-export class SessionError extends Error {}
+export const SHEET_NAME = 'Precios';
+export const PHOTOS_NAME = 'fotos';
 
-/**
- * URL del Apps Script. No es secreta: sin la clave no devuelve nada. Se define en la variable
- * `SCRIPT_URL` del repositorio en GitHub o, para desarrollo, en `.env.local`.
- */
-const SCRIPT_URL: unknown = import.meta.env.VITE_SCRIPT_URL;
-const isScriptUrl = (v: unknown): v is string =>
-  typeof v === 'string' && (/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(v) || (import.meta.env.DEV && v.startsWith('http://localhost:')));
+const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const MAX_PHOTO_BYTES = 25 * 1024 * 1024;
+const isId = (v: string): boolean => /^[\w-]{20,100}$/.test(v);
 
-export const isConnected = isScriptUrl(SCRIPT_URL);
+export const folderUrl = (id: string): string => `https://drive.google.com/drive/folders/${id}`;
 
-const SESSION_KEY = 'letreros:pase';
-const ERRORS: Record<string, string> = {
-  clave: 'La clave no es correcta.',
-  bloqueado: 'Hubo demasiados intentos fallidos. Espera 10 minutos y vuelve a intentar.',
-  pase: 'La sesión terminó. Vuelve a escribir la clave.',
-  config: 'Falta configurar la clave o la carpeta de fotos desde el menú «Letreros» de la hoja de cálculo.',
-  foto: 'No se pudo leer la foto.',
-};
-
-async function call(body: Record<string, string>): Promise<Record<string, unknown>> {
-  if (!isScriptUrl(SCRIPT_URL)) throw new Error('Falta conectar la hoja de cálculo.');
-  let data: unknown;
-  try {
-    // Un cuerpo de texto simple evita la consulta previa de CORS, que Apps Script no contesta
-    const res = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(body), credentials: 'omit', referrerPolicy: 'no-referrer' });
-    data = await res.json();
-  } catch {
-    throw new Error('No se pudo conectar con Google. Revisa tu conexión.');
-  }
-  if (isRecord(data) && data.ok === true) return data;
-  const code = isRecord(data) && typeof data.error === 'string' ? data.error : '';
-  const message = ERRORS[code] ?? 'La hoja de cálculo respondió con un error.';
-  if (code !== 'pase') throw new Error(message);
-  sessionStorage.removeItem(SESSION_KEY);
-  throw new SessionError(message);
+/** Id de la carpeta a partir de su enlace; null si no es un enlace de carpeta de Drive. */
+export function parseFolderLink(link: string): string | null {
+  const text = link.trim();
+  const id = /^https:\/\/drive\.google\.com\/(?:.*\/)?folders\/([\w-]+)/.exec(text)?.[1] ?? /^https:\/\/drive\.google\.com\/open\?id=([\w-]+)/.exec(text)?.[1] ?? text;
+  return isId(id) ? id : null;
 }
 
-function openSource(pass: string): Source {
+export const isFolder = (v: unknown): v is Folder => isRecord(v) && typeof v.id === 'string' && isId(v.id) && typeof v.name === 'string';
+
+/** Comprueba que la carpeta exista y esté compartida. */
+export async function findFolder(link: string): Promise<Folder> {
+  const id = parseFolderLink(link);
+  if (!id) throw new Error('Ese no es el enlace de una carpeta de Google Drive.');
+  const data: unknown = await (await read(`${DRIVE}/${id}`, { fields: 'id,name,mimeType', supportsAllDrives: 'true' })).json();
+  if (!isRecord(data) || data.mimeType !== FOLDER_TYPE || typeof data.name !== 'string') throw new Error('El enlace no es de una carpeta.');
+  return { id, name: data.name };
+}
+
+interface DriveFile {
+  id: string;
+  name: string;
+  mimeType: string;
+  modified: number;
+  size: number;
+}
+
+async function listFolder(id: string): Promise<DriveFile[]> {
+  const files: DriveFile[] = [];
+  let pageToken = '';
+  do {
+    const params = {
+      q: `'${id}' in parents and trashed = false`,
+      fields: 'nextPageToken,files(id,name,mimeType,modifiedTime,size)',
+      pageSize: '1000',
+      supportsAllDrives: 'true',
+      includeItemsFromAllDrives: 'true',
+      ...(pageToken && { pageToken }),
+    };
+    const data: unknown = await (await read(DRIVE, params)).json();
+    if (!isRecord(data) || !Array.isArray(data.files)) throw new Error('Google respondió con datos inesperados.');
+    for (const f of data.files as unknown[]) {
+      if (!isRecord(f) || typeof f.id !== 'string' || !isId(f.id) || typeof f.name !== 'string' || typeof f.mimeType !== 'string') continue;
+      files.push({ id: f.id, name: f.name, mimeType: f.mimeType, modified: Date.parse(String(f.modifiedTime)) || 0, size: Number(f.size) || 0 });
+    }
+    pageToken = typeof data.nextPageToken === 'string' ? data.nextPageToken : '';
+  } while (pageToken);
+  return files;
+}
+
+/** Filas de la primera pestaña. */
+async function readValues(sheetId: string, valueRenderOption: string): Promise<unknown[][]> {
+  const data: unknown = await (await read(`${SHEETS}/${sheetId}/values/A1:Z1002`, { valueRenderOption })).json();
+  const values = isRecord(data) ? (data.values ?? []) : null;
+  if (!Array.isArray(values) || !values.every(Array.isArray)) throw new Error('Google respondió con datos inesperados.');
+  return values;
+}
+
+/** Texto tal como se ve en la hoja, salvo los precios, que van como número. */
+async function readRows(sheetId: string): Promise<unknown[][]> {
+  const [texts, values] = await Promise.all([readValues(sheetId, 'FORMATTED_VALUE'), readValues(sheetId, 'UNFORMATTED_VALUE')]);
+  const isPrice = (texts[0] ?? []).map((h) => fold(String(h)).startsWith('precio'));
+  return texts.map((row, i) =>
+    row.map((text, j) => {
+      const value: unknown = values[i]?.[j];
+      return isPrice[j] && typeof value === 'number' ? value : text;
+    }),
+  );
+}
+
+function pickSheet(files: readonly DriveFile[]): DriveFile {
+  const sheets = files.filter((f) => f.mimeType === SHEET_TYPE);
+  const sheet = sheets.find((f) => fold(f.name) === fold(SHEET_NAME)) ?? (sheets.length === 1 ? sheets[0] : undefined);
+  if (sheet) return sheet;
+  throw new Error(
+    sheets.length ? `La carpeta tiene varias hojas de cálculo: nombra «${SHEET_NAME}» a la del catálogo.` : 'La carpeta no tiene una hoja de cálculo de Google.',
+  );
+}
+
+export function openFolder({ id }: Folder): Source {
+  let photos = new Map<string, DriveFile>();
   return {
     demo: false,
     loadCatalog: async () => {
-      const { filas, fotos } = await call({ accion: 'catalogo', pase: pass });
-      if (!Array.isArray(filas) || !filas.every(Array.isArray) || !isRecord(fotos)) throw new Error('La hoja de cálculo respondió con datos inesperados.');
-      const versions = new Map(Object.entries(fotos).filter((e): e is [string, number] => typeof e[1] === 'number'));
-      return parseCatalog(filas, versions);
+      const files = await listFolder(id);
+      const sheet = pickSheet(files);
+      const sub = files.find((f) => f.mimeType === FOLDER_TYPE && fold(f.name) === PHOTOS_NAME);
+      const [rows, images] = await Promise.all([readRows(sheet.id), sub ? listFolder(sub.id) : files]);
+      photos = new Map(images.filter((f) => PHOTO_TYPES.includes(f.mimeType)).map((f) => [f.name, f]));
+      return parseCatalog(rows, new Map([...photos].map(([name, f]) => [name, f.modified])));
     },
     loadPhoto: async (name) => {
-      const { tipo, datos } = await call({ accion: 'foto', pase: pass, nombre: name });
-      if (typeof tipo !== 'string' || !/^image\/(jpeg|png|webp)$/.test(tipo) || typeof datos !== 'string' || !/^[\w+/]+=*$/.test(datos)) {
-        throw new Error(ERRORS.foto);
-      }
-      return `data:${tipo};base64,${datos}`;
-    },
-    close: () => {
-      sessionStorage.removeItem(SESSION_KEY);
-      void call({ accion: 'salir', pase: pass }).catch(() => undefined);
+      const file = photos.get(name);
+      if (!file || file.size > MAX_PHOTO_BYTES) throw new GoogleError(404);
+      return (await read(`${DRIVE}/${file.id}`, { alt: 'media', supportsAllDrives: 'true' })).blob();
     },
   };
-}
-
-/** Cambia la clave por un pase temporal. La clave no se guarda; el pase dura hasta cerrar la pestaña. */
-export async function signIn(key: string): Promise<Source> {
-  const { pase } = await call({ accion: 'entrar', clave: key });
-  if (typeof pase !== 'string' || !pase) throw new Error('La hoja de cálculo respondió con datos inesperados.');
-  sessionStorage.setItem(SESSION_KEY, pase);
-  return openSource(pase);
-}
-
-/** Retoma la sesión al recargar la página. */
-export function resumeSession(): Source | null {
-  const pass = isConnected ? sessionStorage.getItem(SESSION_KEY) : null;
-  return pass ? openSource(pass) : null;
 }
 
 export const demoSource: Source = {
   demo: true,
   loadCatalog: async () => parseCatalog(DEMO_ROWS, new Map(Object.keys(DEMO_PHOTOS).map((name) => [name, 1]))),
   loadPhoto: async (name) => DEMO_PHOTOS[name],
-  close: () => undefined,
 };

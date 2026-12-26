@@ -1,17 +1,22 @@
 import { useCallback, useEffect, useState } from 'react';
-import { SessionError, type Source } from './source';
+import type { Source } from './source';
 import type { Catalog } from './types';
 
 /** Lado máximo de una foto: a lo ancho del mediano son unos 300 DPI. */
 const MAX_SIDE = 2600;
-/** Fotos que se piden a la vez; Apps Script limita las ejecuciones simultáneas. */
+/** Fotos que se piden a la vez, para no saturar la conexión ni la memoria. */
 const PARALLEL = 4;
 
 /** Reduce la foto y la deja como JPEG: así el PDF pesa menos y el celular no se queda sin memoria. */
-async function shrink(dataUrl: string): Promise<string> {
+async function shrink(photo: Blob | string): Promise<string> {
+  const url = typeof photo === 'string' ? photo : URL.createObjectURL(photo);
   const img = new Image();
-  img.src = dataUrl;
-  await img.decode();
+  img.src = url;
+  try {
+    await img.decode();
+  } finally {
+    if (photo instanceof Blob) URL.revokeObjectURL(url);
+  }
   const scale = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
@@ -35,7 +40,7 @@ interface Photo {
 export type PhotoMap = ReadonlyMap<string, Photo>;
 
 /** Carga poco a poco las fotos del catálogo. Al recargar precios solo pide las nuevas, las cambiadas y las que fallaron. */
-export function usePhotos(source: Source, catalog: Catalog | null, onSessionEnd: (message: string) => void) {
+export function usePhotos(source: Source, catalog: Catalog | null) {
   const [photos, setPhotos] = useState<PhotoMap>(new Map());
 
   useEffect(() => {
@@ -54,10 +59,7 @@ export function usePhotos(source: Source, catalog: Catalog | null, onSessionEnd:
         try {
           src = await shrink(await source.loadPhoto(current));
         } catch (err) {
-          if (err instanceof SessionError) {
-            if (!cancelled) onSessionEnd(err.message);
-            return;
-          }
+          console.warn(`No se pudo cargar la foto «${current}».`, err);
         }
         if (!cancelled) setPhotos((prev) => new Map(prev).set(current, { version: versionOf(current), src }));
       }
@@ -67,7 +69,7 @@ export function usePhotos(source: Source, catalog: Catalog | null, onSessionEnd:
       cancelled = true;
     };
     // Solo al cambiar el catálogo: `photos` es el punto de partida, no un disparador
-  }, [catalog, source, onSessionEnd]);
+  }, [catalog, source]);
 
   const srcOf = useCallback((name: string | null): string | null => (name === null ? null : (photos.get(name)?.src ?? null)), [photos]);
   return { photos, srcOf };

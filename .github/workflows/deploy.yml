@@ -25,8 +25,9 @@ jobs:
       - run: npm ci
       - run: npm run build
         env:
-          # URL del Apps Script (no es secreta); ver docs/conexion-google.md
-          VITE_SCRIPT_URL: ${{ vars.SCRIPT_URL }}
+          # Identificadores públicos, no secretos; ver docs/conexion-google.md
+          VITE_GOOGLE_API_KEY: ${{ vars.GOOGLE_API_KEY }}
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

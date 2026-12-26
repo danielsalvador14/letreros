@@ -10,7 +10,7 @@ import { slug } from '../lib/download';
 import { exportSheetsPdf } from '../lib/exportPdf';
 import { exportSheetPng } from '../lib/exportPng';
 import { usePhotos } from '../lib/photos';
-import { SessionError, type Source } from '../lib/source';
+import type { Source } from '../lib/source';
 import { readStorage, writeStorage } from '../lib/storage';
 import type { Catalog, Settings, Sign } from '../lib/types';
 
@@ -30,8 +30,8 @@ function loadPanelWidth(): number {
 
 interface WorkspaceProps {
   source: Source;
-  /** Vuelve a la pantalla de la clave, con el motivo si la sesión terminó sola. */
-  onExit: (notice: string) => void;
+  /** Vuelve a la pantalla inicial. */
+  onExit: () => void;
 }
 
 /** Catálogo, vista previa y exportación. */
@@ -50,7 +50,7 @@ export default function Workspace({ source, onExit }: WorkspaceProps) {
   const [progress, setProgress] = useState('');
   const [message, setMessage] = useState('');
   const exportRef = useRef<HTMLDivElement>(null);
-  const { photos, srcOf } = usePhotos(source, catalog, onExit);
+  const { photos, srcOf } = usePhotos(source, catalog);
 
   useEffect(() => writeStorage(STORAGE_KEY, settings), [settings]);
   useEffect(() => writeStorage(PANEL_KEY, panelWidth), [panelWidth]);
@@ -66,11 +66,10 @@ export default function Workspace({ source, onExit }: WorkspaceProps) {
     try {
       setCatalog(await source.loadCatalog());
     } catch (err) {
-      if (err instanceof SessionError) return onExit(err.message);
       setMessage(`✖ ${errorText(err)}`);
     }
     setLoading(false);
-  }, [source, onExit]);
+  }, [source]);
   useEffect(() => void load(), [load]);
 
   const signs = catalog?.signs ?? [];
@@ -144,10 +143,7 @@ export default function Workspace({ source, onExit }: WorkspaceProps) {
           onExcluded={setExcluded}
           onOpen={setActiveId}
           onReload={load}
-          onClose={() => {
-            source.close();
-            onExit('');
-          }}
+          onClose={onExit}
           onPdf={onPdf}
           onPng={onPng}
         />
