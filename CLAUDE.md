@@ -30,7 +30,7 @@ App.tsx  ── guarda las carpetas conocidas (localStorage) y, según haya una 
        ├─ PanelResizer.tsx  (divisor; no se monta en celular)
        ├─ Gallery.tsx       ventana con una sola cara y la descarga en PNG
        └─ Preview.tsx       vista de impresión, hoja por hoja (Scaled ajusta el tamaño a la pantalla)
-            └─ Sheet → Piece (dos caras) → SignFace → FitBox (reduce el texto para que quepa)
+            └─ Sheet → Piece (dos caras) → SignFace → FitBox (reduce el texto para que quepa) → PriceTag
 ```
 
 - **Datos**: `lib/google.ts` (peticiones e inicio de sesión) → `lib/source.ts` (lee la carpeta) →
@@ -50,5 +50,5 @@ App.tsx  ── guarda las carpetas conocidas (localStorage) y, según haya una 
 - **Nueva porción**: `PACKS` en `createCatalog.ts` → `Pack` en `types.ts` → `PACK_INFO` en `units.ts` → `DEFAULT_SETTINGS`.
 - **Nuevo ajuste**: tipo en `types.ts` → valor en `DEFAULT_SETTINGS` → validación en
   `normalizeSettings` → control en `ControlPanel` → uso en `Sheet` o `SignFace`.
-- **Nueva fuente**: importarla en `main.tsx` desde Fontsource y agregarla a la espera de fuentes; si no,
-  no sale en el PDF ni se mide bien el texto.
+- **Nueva fuente**: importarla en `main.tsx` desde Fontsource → `FontId` en `types.ts` → `FONTS` en `fonts.ts`. `loadFonts`
+  la espera antes de dibujar: si no, se mide mal el texto. `PriceTag` alinea el precio con las medidas de cada fuente.

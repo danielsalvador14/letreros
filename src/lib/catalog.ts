@@ -25,6 +25,12 @@ export function parsePrice(v: unknown): number | null {
 export const formatPrice = (n: number): string =>
   n.toLocaleString('es-MX', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });
 
+/** Pesos y centavos por separado: 45 → [«45», «00»]; 1250.5 → [«1,250», «50»]. */
+export function splitPrice(n: number): [string, string] {
+  const [whole, cents] = n.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).split('.');
+  return [whole, cents];
+}
+
 const SIZES: Record<string, SignSize> = { mediano: 'mediano', pequeno: 'pequeno' };
 const INACTIVE = ['no', 'false', 'falso', '0'];
 const stem = (file: string): string => fold(file).replace(/\.[a-z]+$/, '');
