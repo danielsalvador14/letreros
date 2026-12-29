@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import ControlPanel, { type Filter } from './ControlPanel';
+import Gallery from './Gallery';
 import PanelResizer from './PanelResizer';
 import Preview from './Preview';
 import Sheet, { Piece } from './Sheet';
 import { printList } from '../lib/catalog';
 import { normalizeSettings } from '../lib/config';
-import { layoutSheets, paperLabel, PAPERS, pieceSize, SIZE_LABELS, toExportPx } from '../lib/dimensions';
+import { layoutSheets, paperLabel, PAPERS, pieceSize, toExportPx } from '../lib/dimensions';
 import { slug } from '../lib/download';
 import { exportSheetsPdf } from '../lib/exportPdf';
 import { exportSheetPng } from '../lib/exportPng';
@@ -46,7 +47,8 @@ export default function Workspace({ source, onExit }: WorkspaceProps) {
   const [filter, setFilter] = useState<Filter>({ text: '', size: 'todos', location: '' });
   // Se guardan los desmarcados: un producto nuevo entra al PDF sin tener que marcarlo
   const [excluded, setExcluded] = useState<ReadonlySet<string>>(new Set());
-  const [activeId, setActiveId] = useState<string | null>(null);
+  /** Galería abierta: el letrero que muestra y los que se pueden recorrer. */
+  const [gallery, setGallery] = useState<{ id: string; ids: readonly string[] } | null>(null);
   const [page, setPage] = useState(0);
   const [exporting, setExporting] = useState<'png' | 'pdf' | null>(null);
   const [progress, setProgress] = useState('');
@@ -83,10 +85,18 @@ export default function Workspace({ source, onExit }: WorkspaceProps) {
     [catalog, excluded, location],
   );
   const sheets = useMemo(() => layoutSheets(selected), [selected]);
-  const active = signs.find((s) => s.id === activeId) ?? null;
+  const active = signs.find((s) => s.id === gallery?.id) ?? null;
   const current = Math.min(page, Math.max(0, sheets.length - 1));
   const photoOf = (s: Sign): string | null => srcOf(s.photo);
   const pendingPhotos = new Set(selected.map((s) => s.photo).filter((p) => p !== null && !photos.has(p))).size;
+
+  /** Cierra la galería en la hoja del último letrero visto; si no va al PDF, se queda en la que estaba. */
+  const closeGallery = () => {
+    const index = sheets.findIndex((sheet) => sheet.some((s) => s.id === gallery?.id));
+    if (index >= 0) setPage(index);
+    setGallery(null);
+    setMessage('');
+  };
 
   /** Monta fuera de la vista lo que se va a exportar, lo captura y lo desmonta. */
   const runExport = async (kind: 'png' | 'pdf', capture: (nodes: HTMLElement[]) => Promise<string>) => {
@@ -140,7 +150,6 @@ export default function Workspace({ source, onExit }: WorkspaceProps) {
           settings={settings}
           filter={{ ...filter, location }}
           excluded={excluded}
-          active={active}
           demo={source.demo}
           loading={loading}
           progress={progress}
@@ -151,27 +160,40 @@ export default function Workspace({ source, onExit }: WorkspaceProps) {
           onSettings={setSettings}
           onFilter={setFilter}
           onExcluded={setExcluded}
-          onOpen={setActiveId}
+          onOpen={(id, ids) => {
+            setMessage('');
+            setGallery({ id, ids });
+          }}
           onReload={load}
           onClose={onExit}
           onPdf={onPdf}
-          onPng={onPng}
         />
       </aside>
       {isDesktop && <PanelResizer width={panelW} min={PANEL_MIN} max={panelMax} onWidth={setPanelWidth} />}
-      {active ? (
-        <Preview size={pieceSize(active.size, settings)} label={`${active.name} · ${SIZE_LABELS[active.size]}`} onBack={() => setActiveId(null)}>
-          <Piece sign={active} settings={settings} photo={photoOf(active)} />
-        </Preview>
-      ) : (
-        <Preview
-          size={PAPERS[settings.paper]}
-          label={sheets.length ? `Hoja ${current + 1} de ${sheets.length} · ${paperLabel(settings.paper)}` : loading ? 'Cargando…' : 'Sin letreros elegidos'}
-          onPrev={current > 0 ? () => setPage(current - 1) : undefined}
-          onNext={current < sheets.length - 1 ? () => setPage(current + 1) : undefined}
-        >
-          <Sheet signs={sheets[current] ?? []} settings={settings} photoOf={photoOf} />
-        </Preview>
+      <Preview
+        size={PAPERS[settings.paper]}
+        label={sheets.length ? `Hoja ${current + 1} de ${sheets.length} · ${paperLabel(settings.paper)}` : loading ? 'Cargando…' : 'Sin letreros elegidos'}
+        onPrev={current > 0 ? () => setPage(current - 1) : undefined}
+        onNext={current < sheets.length - 1 ? () => setPage(current + 1) : undefined}
+      >
+        <Sheet signs={sheets[current] ?? []} settings={settings} photoOf={photoOf} />
+      </Preview>
+      {active && gallery && (
+        <Gallery
+          signs={signs.filter((s) => gallery.ids.includes(s.id))}
+          sign={active}
+          settings={settings}
+          photo={photoOf(active)}
+          loading={active.photo !== null && !photos.has(active.photo)}
+          busy={progress !== ''}
+          status={progress || message}
+          onSign={(id) => {
+            setMessage('');
+            setGallery({ ...gallery, id });
+          }}
+          onPng={onPng}
+          onClose={closeGallery}
+        />
       )}
       {exporting && (
         <div ref={exportRef} aria-hidden className="export-area">

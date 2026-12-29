@@ -28,7 +28,8 @@ App.tsx  ── guarda las carpetas conocidas (localStorage) y, según haya una 
        ├─ ControlPanel.tsx  secciones Productos, Letrero y Papel, y descargas
        │    └─ SignList       lista con casillas
        ├─ PanelResizer.tsx  (divisor; no se monta en celular)
-       └─ Preview.tsx       escala la hoja o el letrero a la pantalla
+       ├─ Gallery.tsx       ventana con una sola cara y la descarga en PNG
+       └─ Preview.tsx       vista de impresión, hoja por hoja (Scaled ajusta el tamaño a la pantalla)
             └─ Sheet → Piece (dos caras) → SignFace → FitBox (reduce el texto para que quepa)
 ```
 
