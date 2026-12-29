@@ -1,11 +1,11 @@
 import { useMemo } from 'react';
 import FitBox from './FitBox';
 import { formatPrice } from '../lib/catalog';
-import { faceSize, SAFE_MARGIN } from '../lib/dimensions';
+import { faceSize, PAPERS, SAFE_MARGIN } from '../lib/dimensions';
 import { logoMarkup } from '../lib/logo';
 import type { Settings, Sign } from '../lib/types';
 
-/** Tamaños de letra máximos (cm) y medidas de cada tipo; el texto largo se reduce solo. */
+/** Tamaños de letra máximos (cm) y medidas de cada tipo en carta; el texto largo se reduce solo. */
 const STYLES = {
   mediano: { name: 1.9, description: 0.85, price: 3.6, unit: 1.2, extra: 1.3, extraUnit: 0.8, logo: 3, top: 2.5 },
   pequeno: { name: 1.25, description: 0.62, price: 3.2, unit: 0.9, extra: 0.9, extraUnit: 0.6, logo: 2.2, top: 2.5 },
@@ -34,8 +34,20 @@ interface SignFaceProps {
  * queda metida en el producto y solo lleva el logo.
  */
 export default function SignFace({ sign, settings, photo }: SignFaceProps) {
-  const { w, h } = faceSize(sign.size);
-  const S = STYLES[sign.size];
+  const { w, h } = faceSize(sign.size, settings);
+  // Las letras crecen o se reducen con el alto de la cara
+  const k = h / (PAPERS.carta.h / 2);
+  const base = STYLES[sign.size];
+  const S = {
+    name: base.name * k,
+    description: base.description * k,
+    price: base.price * k,
+    unit: base.unit * k,
+    extra: base.extra * k,
+    extraUnit: base.extraUnit * k,
+    logo: base.logo * k,
+    top: base.top * k,
+  };
   const ink = settings.veil === 'dark' ? '#ffffff' : '#111111';
   const logo = useMemo(() => (settings.showLogo ? logoMarkup(ink) : null), [settings.showLogo, ink]);
   const [main, ...extras] = sign.prices;
@@ -48,7 +60,7 @@ export default function SignFace({ sign, settings, photo }: SignFaceProps) {
       {photo && <img src={photo} alt="" className="absolute max-w-none object-cover" style={BLEED} />}
       <div className="absolute" style={{ ...BLEED, background: VEILS[settings.veil] }} />
       <div className="absolute" style={{ inset: cm(SAFE_MARGIN) }}>
-        <FitBox fitKey={`${sign.name}|${sign.description}|${sign.size}`} style={{ height: cm(S.top) }}>
+        <FitBox fitKey={`${sign.name}|${sign.description}|${sign.size}|${w}|${h}`} style={{ height: cm(S.top) }}>
           <div className="font-display font-bold uppercase" style={{ fontSize: fit(S.name), lineHeight: 1.12 }}>
             {sign.name}
           </div>
@@ -58,7 +70,7 @@ export default function SignFace({ sign, settings, photo }: SignFaceProps) {
             </div>
           )}
         </FitBox>
-        <FitBox fitKey={JSON.stringify([sign.prices, sign.size])} style={{ height: cm(textHeight - S.top) }}>
+        <FitBox fitKey={JSON.stringify([sign.prices, sign.size, w, h])} style={{ height: cm(textHeight - S.top) }}>
           <div className={beside ? 'flex w-max items-center' : ''} style={{ gap: fit(0.8) }}>
             <div className="flex w-max items-end font-display font-bold" style={{ gap: fit(0.35) }}>
               <span style={{ fontSize: fit(S.price), lineHeight: 1.05 }}>

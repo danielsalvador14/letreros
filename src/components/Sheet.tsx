@@ -1,6 +1,6 @@
 import type { Ref } from 'react';
 import SignFace from './SignFace';
-import { pieceSize, SHEET } from '../lib/dimensions';
+import { PAPERS, pieceSize } from '../lib/dimensions';
 import type { Settings, Sign } from '../lib/types';
 
 const cm = (v: number): string => `${v}cm`;
@@ -16,7 +16,7 @@ interface PieceProps {
 
 /** Letrero sin doblar: la cara de arriba va de cabeza para que ambas se lean bien al doblarlo. */
 export function Piece({ sign, settings, photo, ref }: PieceProps) {
-  const { w, h } = pieceSize(sign.size);
+  const { w, h } = pieceSize(sign.size, settings);
   return (
     <div ref={ref} className="sheet relative flex-none overflow-hidden bg-white" style={{ width: cm(w), height: cm(h) }}>
       <div style={{ transform: 'rotate(180deg)' }}>
@@ -34,16 +34,25 @@ interface SheetProps {
   photoOf: (sign: Sign) => string | null;
 }
 
-/** Hoja carta a tamaño real en cm: un mediano o dos pequeños. Es el nodo que se exporta a PDF. */
+/** Hoja a tamaño real en cm: un mediano o dos pequeños. Es el nodo que se exporta a PDF. */
 export default function Sheet({ signs, settings, photoOf }: SheetProps) {
+  const { margin, gap, paper } = settings;
+  // Corte entre los pequeños: una línea, o una junto a cada letrero si hay separación
+  const edge = margin + pieceSize('pequeno', settings).w;
+  const cuts = gap > 0 ? [edge, edge + gap] : [edge];
   return (
-    <div className="sheet relative flex overflow-hidden bg-white" style={{ width: cm(SHEET.w), height: cm(SHEET.h) }}>
+    <div
+      className="sheet relative flex overflow-hidden bg-white"
+      style={{ width: cm(PAPERS[paper].w), height: cm(PAPERS[paper].h), padding: cm(margin), gap: cm(gap) }}
+    >
       {signs.map((s, i) => (
         <Piece key={i} sign={s} settings={settings} photo={photoOf(s)} />
       ))}
-      {settings.guides && signs[0]?.size === 'pequeno' && (
-        <div className="absolute inset-y-0 left-1/2" style={{ width: '0.02cm', background: GUIDE, ['--dir' as string]: 'to bottom' }} />
-      )}
+      {settings.guides &&
+        signs[0]?.size === 'pequeno' &&
+        cuts.map((x) => (
+          <div key={x} className="absolute inset-y-0" style={{ left: cm(x), width: '0.02cm', background: GUIDE, ['--dir' as string]: 'to bottom' }} />
+        ))}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { getFontEmbedCSS, toCanvas } from 'html-to-image';
-import { CSS_DPI, SHEET, toExportPx } from './dimensions';
+import { CSS_DPI, toExportPx, type Size } from './dimensions';
 import { download } from './download';
 import { buildPdf, type PdfPage } from './pdf';
 import type { ExportDpi } from './types';
@@ -14,16 +14,18 @@ const toJpegBlob = (canvas: HTMLCanvasElement): Promise<Blob> =>
 
 export interface ExportOptions {
   dpi: ExportDpi;
+  /** Tamaño de la hoja en cm. */
+  sheet: Size;
   filename: string;
   /** Avisa qué hoja se está generando, contando desde 1. */
   onProgress?: (page: number) => void;
 }
 
 /** Descarga un PDF con una página a tamaño real por cada hoja, en el orden recibido. */
-export async function exportSheetsPdf(nodes: readonly HTMLElement[], { dpi, filename, onProgress }: ExportOptions): Promise<void> {
+export async function exportSheetsPdf(nodes: readonly HTMLElement[], { dpi, sheet, filename, onProgress }: ExportOptions): Promise<void> {
   if (!nodes.length) throw new Error('No hay hojas para exportar.');
   await document.fonts.ready;
-  const exportPx = toExportPx(SHEET, dpi);
+  const exportPx = toExportPx(sheet, dpi);
   // Todas las hojas usan las mismas fuentes: se incrustan una sola vez
   const fontEmbedCSS = await getFontEmbedCSS(nodes[0]);
   const pages: PdfPage[] = [];
@@ -46,7 +48,7 @@ export async function exportSheetsPdf(nodes: readonly HTMLElement[], { dpi, file
     // Primera pasada de "calentamiento": html-to-image a veces omite imágenes/fuentes en la primera captura.
     await toCanvas(node, { ...options, pixelRatio: 0.25 });
     const canvas = await toCanvas(node, options);
-    pages.push({ jpeg: await toJpegBlob(canvas), px: { w: canvas.width, h: canvas.height }, cm: SHEET });
+    pages.push({ jpeg: await toJpegBlob(canvas), px: { w: canvas.width, h: canvas.height }, cm: sheet });
     canvas.width = canvas.height = 0; // libera la memoria del lienzo sin esperar al recolector
   }
   download(buildPdf(pages), filename);
