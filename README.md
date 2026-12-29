@@ -26,7 +26,7 @@ margen reducen los letreros; el doblez queda siempre a la mitad de la hoja.
 
 Cada letrero lleva nombre, descripción, precio con su cantidad, hasta dos precios más, foto de fondo y
 logo. En cada cara, el texto va en la mitad superior; la inferior se mete en el producto y solo lleva el
-logo. En los ajustes se elige cómo se escribe cada porción: «250 g», «1/4 kg» o «cuarto». Los precios se cambian en la hoja de cálculo; en la app basta con pulsar **Actualizar**.
+logo. En **Letrero** se eligen las fuentes y cómo se escribe cada porción: «250 g», «1/4 kg» o «cuarto». Los precios se cambian en la hoja de cálculo; en la app basta con pulsar **Actualizar**.
 
 La carpeta y la configuración de Google se explican en
 [docs/conexion-google.md](docs/conexion-google.md). El repositorio no contiene enlaces ni precios.

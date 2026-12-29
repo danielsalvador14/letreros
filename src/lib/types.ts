@@ -50,6 +50,11 @@ export type Pack = 'kg1' | 'g250' | 'g125' | 'g100' | 'g50';
 /** Cómo se escribe cada porción en el letrero. */
 export type UnitLabels = Readonly<Record<Pack, string>>;
 
+export type FontId = 'oswald' | 'inter' | 'bebas' | 'anton' | 'montserrat' | 'poppins' | 'roboto' | 'archivo';
+export type FontRole = 'title' | 'subtitle' | 'price' | 'unit';
+/** Fuente de cada texto del letrero. */
+export type SignFonts = Readonly<Record<FontRole, FontId>>;
+
 export interface Settings {
   exportDpi: ExportDpi;
   veil: Veil;
@@ -59,6 +64,7 @@ export interface Settings {
   /** Fondo de los letreros sin foto. */
   background: string;
   units: UnitLabels;
+  fonts: SignFonts;
   paper: PaperId;
   /** Orilla de la hoja sin imprimir, en cm. */
   margin: number;

@@ -1,14 +1,15 @@
 import { useMemo } from 'react';
 import FitBox from './FitBox';
-import { formatPrice } from '../lib/catalog';
+import PriceTag from './PriceTag';
 import { faceSize, PAPERS, SAFE_MARGIN } from '../lib/dimensions';
+import { fontStyle } from '../lib/fonts';
 import { logoMarkup } from '../lib/logo';
 import type { Settings, Sign } from '../lib/types';
 
-/** Tamaños de letra máximos (cm) y medidas de cada tipo en carta; el texto largo se reduce solo. */
+/** Medidas máximas (cm) de cada tipo en carta: tamaño de letra de los textos y alto de los números de precios y cantidades. El texto largo se reduce solo. */
 const STYLES = {
-  mediano: { name: 1.9, description: 0.85, price: 3.6, unit: 1.2, extra: 1.3, extraUnit: 0.8, logo: 3, top: 2.5 },
-  pequeno: { name: 1.25, description: 0.62, price: 3.2, unit: 0.9, extra: 0.9, extraUnit: 0.6, logo: 2.2, top: 2.5 },
+  mediano: { name: 1.9, description: 0.85, price: 2.9, unit: 0.95, extra: 1.5, extraUnit: 0.55, logo: 3, top: 2.5, gap: 0.4 },
+  pequeno: { name: 1.25, description: 0.62, price: 2.1, unit: 0.7, extra: 0.85, extraUnit: 0.34, logo: 2.2, top: 2.5, gap: 0.2 },
 };
 
 const VEILS = {
@@ -47,9 +48,11 @@ export default function SignFace({ sign, settings, photo }: SignFaceProps) {
     extraUnit: base.extraUnit * k,
     logo: base.logo * k,
     top: base.top * k,
+    gap: base.gap * k,
   };
   const ink = settings.veil === 'dark' ? '#ffffff' : '#111111';
   const logo = useMemo(() => (settings.showLogo ? logoMarkup(ink) : null), [settings.showLogo, ink]);
+  const { fonts } = settings;
   const [main, ...extras] = sign.prices;
   // En los medianos sobra ancho: los precios secundarios van a la derecha y el principal no se encoge.
   const beside = sign.size === 'mediano';
@@ -60,39 +63,30 @@ export default function SignFace({ sign, settings, photo }: SignFaceProps) {
       {photo && <img src={photo} alt="" className="absolute max-w-none object-cover" style={BLEED} />}
       <div className="absolute" style={{ ...BLEED, background: VEILS[settings.veil] }} />
       <div className="absolute" style={{ inset: cm(SAFE_MARGIN) }}>
-        <FitBox fitKey={`${sign.name}|${sign.description}|${sign.size}|${w}|${h}`} style={{ height: cm(S.top) }}>
-          <div className="font-display font-bold uppercase" style={{ fontSize: fit(S.name), lineHeight: 1.12 }}>
+        <FitBox fitKey={`${sign.name}|${sign.description}|${sign.size}|${w}|${h}|${fonts.title}|${fonts.subtitle}`} style={{ height: cm(S.top) }}>
+          <div className="uppercase" style={{ ...fontStyle(fonts.title), fontSize: fit(S.name), lineHeight: 1.12 }}>
             {sign.name}
           </div>
           {sign.description && (
-            <div className="font-sans font-semibold" style={{ fontSize: fit(S.description), lineHeight: 1.25, marginTop: fit(0.2) }}>
+            <div style={{ ...fontStyle(fonts.subtitle, 'semibold'), fontSize: fit(S.description), lineHeight: 1.25, marginTop: fit(0.2) }}>
               {sign.description}
             </div>
           )}
         </FitBox>
-        <FitBox fitKey={JSON.stringify([sign.prices, sign.size, w, h])} style={{ height: cm(textHeight - S.top) }}>
-          <div className={beside ? 'flex w-max items-center' : ''} style={{ gap: fit(0.8) }}>
-            <div className="flex w-max items-end font-display font-bold" style={{ gap: fit(0.35) }}>
-              <span style={{ fontSize: fit(S.price), lineHeight: 1.05 }}>
-                <span style={{ fontSize: '0.55em', verticalAlign: '0.62em' }}>$</span>
-                {formatPrice(main.value)}
-              </span>
-              {main.unit && <span style={{ fontSize: fit(S.unit), lineHeight: 1.2, paddingBottom: fit(S.price * 0.16) }}>{main.unit}</span>}
-            </div>
+        <FitBox fitKey={JSON.stringify([sign.prices, sign.size, w, h, fonts.price, fonts.unit])} style={{ height: cm(textHeight - S.top) }}>
+          <div className={beside ? 'flex w-max items-center' : ''} style={{ gap: fit(0.8), paddingTop: fit(S.gap) }}>
+            <PriceTag price={main} fonts={fonts} height={S.price} unitHeight={S.unit} />
             {extras.length > 0 && (
               <div
                 className={`flex w-max ${beside ? 'flex-col' : ''}`}
                 style={
                   beside
-                    ? { gap: fit(0.1), borderLeft: `0.05cm solid ${ink}`, paddingLeft: fit(0.6) }
-                    : { gap: fit(0.8), marginTop: fit(0.1), borderTop: `0.05cm solid ${ink}`, paddingTop: fit(0.15) }
+                    ? { gap: fit(0.3), borderLeft: `0.05cm solid ${ink}`, paddingLeft: fit(0.6) }
+                    : { gap: fit(0.8), marginTop: fit(0.12), borderTop: `0.05cm solid ${ink}`, paddingTop: fit(0.25) }
                 }
               >
                 {extras.map((p, i) => (
-                  <span key={i} className="flex items-baseline font-display font-semibold" style={{ gap: fit(0.2), fontSize: fit(S.extra), lineHeight: 1.2 }}>
-                    ${formatPrice(p.value)}
-                    <span style={{ fontSize: fit(S.extraUnit) }}>{p.unit}</span>
-                  </span>
+                  <PriceTag key={i} price={p} fonts={fonts} height={S.extra} unitHeight={S.extraUnit} />
                 ))}
               </div>
             )}

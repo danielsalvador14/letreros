@@ -7,10 +7,12 @@ import Preview from './Preview';
 import Sheet, { Piece } from './Sheet';
 import { printList } from '../lib/catalog';
 import { normalizeSettings } from '../lib/config';
+import { DEFAULT_SETTINGS } from '../lib/defaults';
 import { layoutSheets, paperLabel, PAPERS, pieceSize, toExportPx } from '../lib/dimensions';
 import { slug } from '../lib/download';
 import { exportSheetsPdf } from '../lib/exportPdf';
 import { exportSheetPng } from '../lib/exportPng';
+import { loadFonts } from '../lib/fonts';
 import { usePhotos } from '../lib/photos';
 import type { Source } from '../lib/source';
 import { readStorage, writeStorage } from '../lib/storage';
@@ -39,7 +41,10 @@ interface WorkspaceProps {
 
 /** Catálogo, vista previa y exportación. */
 export default function Workspace({ source, onExit }: WorkspaceProps) {
-  const [settings, setSettings] = useState<Settings>(() => normalizeSettings(readStorage(STORAGE_KEY)));
+  const [chosen, setChosen] = useState<Settings>(() => normalizeSettings(readStorage(STORAGE_KEY)));
+  // Los letreros usan las fuentes ya cargadas; las recién elegidas entran cuando terminan de cargar
+  const [fonts, setFonts] = useState(DEFAULT_SETTINGS.fonts);
+  const settings = useMemo<Settings>(() => ({ ...chosen, fonts }), [chosen, fonts]);
   const [panelWidth, setPanelWidth] = useState(loadPanelWidth);
   const [windowW, setWindowW] = useState(() => window.innerWidth);
   const [loaded, setLoaded] = useState<Catalog | null>(null);
@@ -57,7 +62,20 @@ export default function Workspace({ source, onExit }: WorkspaceProps) {
   const { photos, srcOf } = usePhotos(source, loaded);
   const catalog = useMemo(() => loaded && { ...loaded, signs: loaded.signs.map((s) => labelUnits(s, settings.units)) }, [loaded, settings.units]);
 
-  useEffect(() => writeStorage(STORAGE_KEY, settings), [settings]);
+  useEffect(() => writeStorage(STORAGE_KEY, chosen), [chosen]);
+  useEffect(() => {
+    let cancelled = false;
+    loadFonts(chosen.fonts).then(
+      () => !cancelled && setFonts(chosen.fonts),
+      (err) => {
+        console.warn('No se pudieron cargar las fuentes.', err);
+        if (!cancelled) setMessage('✖ No se pudo cargar la fuente. Revisa tu conexión.');
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [chosen.fonts]);
   useEffect(() => writeStorage(PANEL_KEY, panelWidth), [panelWidth]);
   useEffect(() => {
     const onResize = () => setWindowW(window.innerWidth);
@@ -147,7 +165,7 @@ export default function Workspace({ source, onExit }: WorkspaceProps) {
         <ControlPanel
           catalog={catalog}
           photos={photos}
-          settings={settings}
+          settings={chosen}
           filter={{ ...filter, location }}
           excluded={excluded}
           demo={source.demo}
@@ -157,7 +175,7 @@ export default function Workspace({ source, onExit }: WorkspaceProps) {
           pendingPhotos={pendingPhotos}
           selectedCount={selected.length}
           copies={selected.length - new Set(selected).size}
-          onSettings={setSettings}
+          onSettings={setChosen}
           onFilter={setFilter}
           onExcluded={setExcluded}
           onOpen={(id, ids) => {

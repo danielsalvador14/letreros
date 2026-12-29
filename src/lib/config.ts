@@ -1,5 +1,6 @@
 import { DEFAULT_SETTINGS } from './defaults';
 import { isExportDpi, isPaper, MAX_GAP, MAX_MARGIN } from './dimensions';
+import { FONT_ROLES, fontsFor } from './fonts';
 import { PACK_INFO } from './units';
 import type { Settings } from './types';
 
@@ -12,6 +13,7 @@ export function normalizeSettings(raw: unknown): Settings {
   const D = DEFAULT_SETTINGS;
   const s = isRecord(raw) ? raw : {};
   const units = isRecord(s.units) ? s.units : {};
+  const fonts = isRecord(s.fonts) ? s.fonts : {};
   return {
     exportDpi: isExportDpi(s.exportDpi) ? s.exportDpi : D.exportDpi,
     veil: s.veil === 'dark' || s.veil === 'light' ? s.veil : D.veil,
@@ -19,6 +21,7 @@ export function normalizeSettings(raw: unknown): Settings {
     guides: bool(s.guides, D.guides),
     background: typeof s.background === 'string' && /^#[0-9a-f]{6}$/i.test(s.background) ? s.background : D.background,
     units: PACK_INFO.reduce((all, { id, options }) => ({ ...all, [id]: options.find((o) => o === units[id]) ?? D.units[id] }), D.units),
+    fonts: FONT_ROLES.reduce((all, { id }) => ({ ...all, [id]: fontsFor(id).find((f) => f === fonts[id]) ?? D.fonts[id] }), D.fonts),
     paper: isPaper(s.paper) ? s.paper : D.paper,
     margin: num(s.margin, MAX_MARGIN, D.margin),
     gap: num(s.gap, MAX_GAP, D.gap),

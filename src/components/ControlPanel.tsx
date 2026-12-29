@@ -5,6 +5,7 @@ import { ColorField, FieldLabel, Section, Segmented, Select, Slider, Tabs, Toggl
 import { fold } from '../lib/catalog';
 import { DEFAULT_SETTINGS } from '../lib/defaults';
 import { EXPORT_DPI_OPTIONS, MAX_GAP, MAX_MARGIN, PAPER_IDS, paperLabel } from '../lib/dimensions';
+import { FONT_ROLES, FONTS, fontsFor } from '../lib/fonts';
 import type { PhotoMap } from '../lib/photos';
 import { PACK_INFO } from '../lib/units';
 import type { Catalog, Settings, SignSize } from '../lib/types';
@@ -174,6 +175,17 @@ export default function ControlPanel(props: ControlPanelProps) {
             />
             <Toggle label="Logo" checked={settings.showLogo} def={D.showLogo} onChange={(showLogo) => set({ showLogo })} />
             <ColorField label="Fondo sin foto" value={settings.background} def={D.background} onChange={(background) => set({ background })} />
+            <FieldLabel>Fuentes</FieldLabel>
+            {FONT_ROLES.map(({ id, label }) => (
+              <Select
+                key={id}
+                label={label}
+                options={fontsFor(id).map((f) => ({ value: f, label: FONTS[f].label }))}
+                value={settings.fonts[id]}
+                def={D.fonts[id]}
+                onChange={(font) => set({ fonts: { ...settings.fonts, [id]: font } })}
+              />
+            ))}
             <FieldLabel>Cómo se escriben las cantidades</FieldLabel>
             {PACK_INFO.map(({ id, label, options }) => (
               <Select
