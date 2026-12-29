@@ -1,6 +1,7 @@
 // Modelo de dominio de la aplicación.
 
 export type ExportDpi = 360 | 720;
+export type PaperId = 'carta' | 'oficio';
 export type SignSize = 'mediano' | 'pequeno';
 /** Velo sobre la foto: oscuro con texto blanco o claro con texto negro. */
 export type Veil = 'dark' | 'light';
@@ -58,4 +59,9 @@ export interface Settings {
   /** Fondo de los letreros sin foto. */
   background: string;
   units: UnitLabels;
+  paper: PaperId;
+  /** Orilla de la hoja sin imprimir, en cm. */
+  margin: number;
+  /** Espacio entre dos letreros de la misma hoja, en cm. */
+  gap: number;
 }

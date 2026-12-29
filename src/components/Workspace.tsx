@@ -6,7 +6,7 @@ import Preview from './Preview';
 import Sheet, { Piece } from './Sheet';
 import { printList } from '../lib/catalog';
 import { normalizeSettings } from '../lib/config';
-import { layoutSheets, pieceSize, SHEET, SIZE_LABELS, toExportPx } from '../lib/dimensions';
+import { layoutSheets, paperLabel, PAPERS, pieceSize, SIZE_LABELS, toExportPx } from '../lib/dimensions';
 import { slug } from '../lib/download';
 import { exportSheetsPdf } from '../lib/exportPdf';
 import { exportSheetPng } from '../lib/exportPng';
@@ -111,16 +111,17 @@ export default function Workspace({ source, onExit }: WorkspaceProps) {
     runExport('pdf', async (nodes) => {
       await exportSheetsPdf(nodes, {
         dpi: settings.exportDpi,
+        sheet: PAPERS[settings.paper],
         filename: `letreros-${today()}.pdf`,
         onProgress: (n) => setProgress(`Generando hoja ${n} de ${nodes.length}…`),
       });
-      return `✔ PDF descargado: ${nodes.length === 1 ? '1 hoja' : `${nodes.length} hojas`}. Imprímelo al 100 %, sin ajustar a la página.`;
+      return `✔ PDF descargado: ${nodes.length === 1 ? '1 hoja' : `${nodes.length} hojas`}. Imprímelo en papel ${PAPERS[settings.paper].label.toLowerCase()} al 100 %, sin ajustar a la página.`;
     });
 
   const onPng = () => {
     if (!active) return;
     void runExport('png', async ([node]) => {
-      const exportPx = toExportPx(pieceSize(active.size), settings.exportDpi);
+      const exportPx = toExportPx(pieceSize(active.size, settings), settings.exportDpi);
       await exportSheetPng(node, { exportPx, dpi: settings.exportDpi, filename: `${slug([active.name, active.prices[0].unit].join(' '))}.png` });
       return `✔ PNG descargado: ${exportPx.w} × ${exportPx.h} px.`;
     });
@@ -159,13 +160,13 @@ export default function Workspace({ source, onExit }: WorkspaceProps) {
       </aside>
       {isDesktop && <PanelResizer width={panelW} min={PANEL_MIN} max={panelMax} onWidth={setPanelWidth} />}
       {active ? (
-        <Preview size={pieceSize(active.size)} label={`${active.name} · ${SIZE_LABELS[active.size]}`} onBack={() => setActiveId(null)}>
+        <Preview size={pieceSize(active.size, settings)} label={`${active.name} · ${SIZE_LABELS[active.size]}`} onBack={() => setActiveId(null)}>
           <Piece sign={active} settings={settings} photo={photoOf(active)} />
         </Preview>
       ) : (
         <Preview
-          size={SHEET}
-          label={sheets.length ? `Hoja ${current + 1} de ${sheets.length}` : loading ? 'Cargando…' : 'Sin letreros elegidos'}
+          size={PAPERS[settings.paper]}
+          label={sheets.length ? `Hoja ${current + 1} de ${sheets.length} · ${paperLabel(settings.paper)}` : loading ? 'Cargando…' : 'Sin letreros elegidos'}
           onPrev={current > 0 ? () => setPage(current - 1) : undefined}
           onNext={current < sheets.length - 1 ? () => setPage(current + 1) : undefined}
         >

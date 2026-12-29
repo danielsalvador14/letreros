@@ -1,10 +1,11 @@
 import { DEFAULT_SETTINGS } from './defaults';
-import { isExportDpi } from './dimensions';
+import { isExportDpi, isPaper, MAX_GAP, MAX_MARGIN } from './dimensions';
 import { PACK_INFO } from './units';
 import type { Settings } from './types';
 
 export const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const bool = (v: unknown, def: boolean): boolean => (typeof v === 'boolean' ? v : def);
+const num = (v: unknown, max: number, def: number): number => (typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(0, v)) : def);
 
 /** Completa con valores por defecto y corrige datos inválidos (sirve para versiones viejas o futuras). */
 export function normalizeSettings(raw: unknown): Settings {
@@ -18,5 +19,8 @@ export function normalizeSettings(raw: unknown): Settings {
     guides: bool(s.guides, D.guides),
     background: typeof s.background === 'string' && /^#[0-9a-f]{6}$/i.test(s.background) ? s.background : D.background,
     units: PACK_INFO.reduce((all, { id, options }) => ({ ...all, [id]: options.find((o) => o === units[id]) ?? D.units[id] }), D.units),
+    paper: isPaper(s.paper) ? s.paper : D.paper,
+    margin: num(s.margin, MAX_MARGIN, D.margin),
+    gap: num(s.gap, MAX_GAP, D.gap),
   };
 }

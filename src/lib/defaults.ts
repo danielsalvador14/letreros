@@ -9,4 +9,7 @@ export const DEFAULT_SETTINGS: Settings = {
   guides: true,
   background: '#9a3412',
   units: { kg1: '1 kg', g250: '250 g', g125: '125 g', g100: '100 g', g50: '50 g' },
+  paper: 'carta',
+  margin: 0,
+  gap: 0,
 };

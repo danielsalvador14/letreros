@@ -37,7 +37,7 @@ App.tsx  ── guarda las carpetas conocidas (localStorage) y, según haya una 
   una carpeta nueva y `lib/demo.ts` es el catálogo de ejemplo.
 - **Cantidades**: `lib/units.ts` reconoce la porción («1/4 kg») y pone el texto elegido en los ajustes.
 - **Fotos**: `lib/photos.ts` las carga de 4 en 4 y las reduce a JPEG.
-- **Medidas**: `lib/dimensions.ts`; `layoutSheets` reparte los letreros en hojas.
+- **Medidas**: `lib/dimensions.ts`; dependen del papel, el margen y la separación de los ajustes; `layoutSheets` reparte los letreros en hojas.
 - **Exportación**: `Workspace` monta los letreros en `.export-area` solo mientras exporta;
   `lib/exportPng.ts` y `lib/exportPdf.ts` los capturan y `lib/pdf.ts` arma el archivo.
 - **Logo**: `src/assets/logo.svg`; `lib/logo.ts` lo pinta del color del texto.

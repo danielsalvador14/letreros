@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Download, FileText, Image, LogOut, RefreshCw, Search, ShoppingBasket, Tag } from 'lucide-react';
 import SignList from './SignList';
-import { ColorField, FieldLabel, Section, Segmented, Select, Tabs, Toggle } from './ui';
+import { ColorField, FieldLabel, Section, Segmented, Select, Slider, Tabs, Toggle } from './ui';
 import { fold } from '../lib/catalog';
 import { DEFAULT_SETTINGS } from '../lib/defaults';
-import { EXPORT_DPI_OPTIONS } from '../lib/dimensions';
+import { EXPORT_DPI_OPTIONS, MAX_GAP, MAX_MARGIN, PAPER_IDS, paperLabel } from '../lib/dimensions';
 import type { PhotoMap } from '../lib/photos';
 import { PACK_INFO } from '../lib/units';
 import type { Catalog, Settings, Sign, SignSize } from '../lib/types';
@@ -190,6 +190,33 @@ export default function ControlPanel(props: ControlPanelProps) {
         )}
         {section === 'papel' && (
           <Section>
+            <Select
+              label="Tamaño de hoja"
+              options={PAPER_IDS.map((id) => ({ value: id, label: paperLabel(id) }))}
+              value={settings.paper}
+              def={D.paper}
+              onChange={(paper) => set({ paper })}
+            />
+            <Slider
+              label="Separación entre letreros pequeños"
+              min={0}
+              max={MAX_GAP}
+              step={0.1}
+              value={settings.gap}
+              def={D.gap}
+              display={`${settings.gap.toFixed(1)} cm`}
+              onChange={(gap) => set({ gap })}
+            />
+            <Slider
+              label="Margen de la hoja"
+              min={0}
+              max={MAX_MARGIN}
+              step={0.1}
+              value={settings.margin}
+              def={D.margin}
+              display={`${settings.margin.toFixed(1)} cm`}
+              onChange={(margin) => set({ margin })}
+            />
             <FieldLabel>Calidad</FieldLabel>
             <Segmented
               options={EXPORT_DPI_OPTIONS.map((value) => ({ value, label: `${value} DPI` }))}

@@ -1,4 +1,4 @@
-import type { ExportDpi, Sign, SignSize } from './types';
+import type { ExportDpi, PaperId, Settings, Sign, SignSize } from './types';
 
 // Todas las medidas físicas en centímetros.
 export const CSS_DPI = 96; // 1in CSS = 96px
@@ -15,8 +15,22 @@ export interface Size {
   h: number;
 }
 
-/** Hoja carta vertical. El doblez va a la mitad del alto en los dos tipos de letrero. */
-export const SHEET: Size = { w: 21.59, h: 27.94 };
+/** Hojas verticales. El doblez va a la mitad del alto en los dos tipos de letrero. */
+export const PAPERS: Record<PaperId, Size & { label: string }> = {
+  carta: { label: 'Carta', w: 21.59, h: 27.94 },
+  // Oficio México, no el «legal» de EE. UU. (35.56 cm)
+  oficio: { label: 'Oficio', w: 21.59, h: 34 },
+};
+export const PAPER_IDS: readonly PaperId[] = ['carta', 'oficio'];
+export const isPaper = (v: unknown): v is PaperId => (PAPER_IDS as readonly unknown[]).includes(v);
+/** «Carta · 21.6 × 27.9 cm» */
+export const paperLabel = (id: PaperId): string => `${PAPERS[id].label} · ${PAPERS[id].w.toFixed(1)} × ${PAPERS[id].h.toFixed(1)} cm`;
+
+/** Máximos de los ajustes, en cm. */
+export const MAX_MARGIN = 1.5;
+export const MAX_GAP = 3;
+
+export type PageLayout = Pick<Settings, 'paper' | 'margin' | 'gap'>;
 
 /** Orilla de cada cara sin texto ni logo: muchas impresoras no imprimen hasta el borde. */
 export const SAFE_MARGIN = 0.8;
@@ -27,10 +41,16 @@ export const SIZE_LABELS: Record<SignSize, string> = { mediano: 'Mediano', peque
 export const PER_SHEET: Record<SignSize, number> = { mediano: 1, pequeno: 2 };
 
 /** Pieza sin doblar: las dos caras, una sobre otra. */
-export const pieceSize = (size: SignSize): Size => ({ w: SHEET.w / PER_SHEET[size], h: SHEET.h });
+export function pieceSize(size: SignSize, { paper, margin, gap }: PageLayout): Size {
+  const n = PER_SHEET[size];
+  return { w: (PAPERS[paper].w - 2 * margin - gap * (n - 1)) / n, h: PAPERS[paper].h - 2 * margin };
+}
 
 /** Una cara ya doblada. */
-export const faceSize = (size: SignSize): Size => ({ w: SHEET.w / PER_SHEET[size], h: SHEET.h / 2 });
+export function faceSize(size: SignSize, layout: PageLayout): Size {
+  const { w, h } = pieceSize(size, layout);
+  return { w, h: h / 2 };
+}
 
 export const toExportPx = ({ w, h }: Size, dpi: ExportDpi): Size => ({ w: Math.round((w / 2.54) * dpi), h: Math.round((h / 2.54) * dpi) });
 

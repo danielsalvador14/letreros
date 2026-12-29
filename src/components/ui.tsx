@@ -104,6 +104,7 @@ export function Slider({ label, value, min, max, step = 1, onChange, display, de
       </div>
       <input
         type="range"
+        aria-label={typeof label === 'string' ? label : undefined}
         className="w-full"
         min={min}
         max={max}
@@ -168,22 +169,25 @@ export function Segmented<T extends string | number>({ options, value, onChange,
   );
 }
 
-interface SelectProps {
+interface SelectProps<T extends string> {
   label: string;
-  options: readonly { value: string; label: string }[];
-  value: string;
-  onChange: (v: string) => void;
-  def?: string;
+  options: readonly { value: T; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
+  def?: T;
 }
 
 /** Lista desplegable con su etiqueta al lado; para opciones que no caben en `Segmented`. */
-export function Select({ label, options, value, onChange, def }: SelectProps) {
+export function Select<T extends string>({ label, options, value, onChange, def }: SelectProps<T>) {
   return (
     <label {...anchor(label)} className="flex items-center gap-3 text-xs text-slate-400">
       {label}
       <select
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => {
+          const next = options.find((o) => o.value === e.target.value);
+          if (next) onChange(next.value);
+        }}
         className="min-w-0 flex-1 rounded-md border border-slate-700 bg-slate-900 px-2 py-2 text-sm text-slate-100 focus:border-amber-500 focus:outline-none"
       >
         {options.map((o) => (
