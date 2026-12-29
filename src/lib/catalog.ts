@@ -41,7 +41,7 @@ const stem = (file: string): string => fold(file).replace(/\.[a-z]+$/, '');
  */
 export function parseCatalog(
   rows: readonly (readonly unknown[])[],
-  photoVersions: ReadonlyMap<string, number>,
+  photoVersions: ReadonlyMap<string, string>,
   locationNames: readonly unknown[] = [],
 ): Catalog {
   const headers = (rows[0] ?? []).map((h) => fold(toText(h)));

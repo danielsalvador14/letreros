@@ -39,8 +39,8 @@ export interface RowIssue {
 export interface Catalog {
   signs: readonly Sign[];
   issues: readonly RowIssue[];
-  /** Nombre de cada foto y una marca que cambia cuando se reemplaza el archivo. */
-  photoVersions: ReadonlyMap<string, number>;
+  /** Nombre de cada foto y la versión de su archivo, que cambia cuando lo editan o lo reemplazan. */
+  photoVersions: ReadonlyMap<string, string>;
   /** Ubicaciones con letreros, en el orden de la pestaña «Ubicaciones». */
   locations: readonly string[];
 }

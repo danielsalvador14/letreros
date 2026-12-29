@@ -17,6 +17,18 @@ comparte y te da el enlace. Después llena la hoja y sube las fotos desde Drive.
 También puedes armar la carpeta a mano, con esa misma estructura, y compartirla. Las fotos HEIC de
 iPhone no sirven: conviértelas a JPG.
 
+## Cuándo se bajan las fotos
+
+La primera vez se bajan de Drive y queda una copia reducida en tu navegador. Después:
+
+| Acción | Qué se baja |
+|---|---|
+| Abrir el catálogo | Los precios y solo las fotos que no estén guardadas |
+| **Actualizar** | Los precios y solo las fotos nuevas o cambiadas |
+| ⟳ junto a un producto | Solo su foto |
+
+Si una foto cambió en Drive, el producto dice «Hay una foto nueva en Drive» hasta que la actualices.
+
 ## Pestañas de la hoja
 
 | Pestaña | Qué lleva |
@@ -103,4 +115,5 @@ VITE_GOOGLE_CLIENT_ID=…apps.googleusercontent.com
   restricciones evitan que otros sitios gasten tu cuota.
 - Al crear un catálogo, la app solo puede tocar los archivos que ella misma crea. El permiso dura una
   hora y no se guarda.
-- En una computadora compartida, borra el catálogo de la pantalla inicial con el bote de basura.
+- En una computadora compartida, borra el catálogo de la pantalla inicial con el bote de basura: también borra
+  las fotos guardadas. Dejar de compartir la carpeta no las borra de los navegadores que ya la abrieron.
