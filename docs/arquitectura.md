@@ -70,7 +70,7 @@ por esa variable, y solo vuelve a medir cuando cambia `fitKey`.
 - **Rango de la hoja**: se leen las columnas A a Z y 1002 filas (`readValues`), y se usan 1000 (`LIMITS`).
 - **Hojas ya creadas**: `createCatalog.ts` solo afecta a los catálogos nuevos. `parseCatalog` debe seguir aceptando
   hojas sin las columnas que se agreguen después.
-- **Doble captura**: `exportPng.ts` y `exportPdf.ts` capturan dos veces porque `html-to-image` a veces omite fotos o
+- **Doble captura**: `capture.ts` captura dos veces porque `html-to-image` a veces omite fotos o
   fuentes en la primera. No es código de sobra.
 - **Memoria**: el PDF captura una hoja a la vez y libera cada lienzo. A 720 DPI, hacerlo en paralelo la agota.
 - **Política de seguridad**: `vite.config.ts` bloquea otros sitios y solo actúa en la versión de producción. Lo que
