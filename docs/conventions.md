@@ -25,5 +25,6 @@ submódulo `.core-ai`. Aquí solo va lo que es exclusivo de este proyecto.
       nombres y precios largos.
 - [ ] Si se tocó la conexión: se probaron un enlace que no es de carpeta, una carpeta sin compartir, y
       crear un catálogo y abrirlo.
+- [ ] Si se tocaron las fotos: se probó abrir dos veces, **Actualizar** y el botón de un solo producto.
 - [ ] La exportación se probó en la versión de producción (`npm run build && npm run preview`): la
       política de seguridad no se aplica en `dev`.

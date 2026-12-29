@@ -23,10 +23,15 @@ export interface ProductsSectionProps {
   selectedCount: number;
   /** Cuántos de ellos son copias de un producto que va en varias ubicaciones. */
   copies: number;
+  /** Se está leyendo el catálogo o exportando: no se pueden cambiar fotos. */
+  busy: boolean;
+  isPhotoPending: (name: string | null) => boolean;
   onFilter: (f: Filter) => void;
   onExcluded: (ids: ReadonlySet<string>) => void;
   /** Abre un letrero en la galería, con los que se ven en la lista. */
   onOpen: (id: string, visible: readonly string[]) => void;
+  /** Vuelve a bajar una sola foto; no existe en el catálogo de ejemplo. */
+  onRefreshPhoto?: (name: string) => void;
 }
 
 const linkCls = 'py-1 text-xs text-slate-400 underline hover:text-slate-200';
@@ -96,7 +101,16 @@ export default function ProductsSection(props: ProductsSectionProps) {
           Desmarcar
         </button>
       </div>
-      <SignList signs={visible} photos={photos} excluded={excluded} onToggle={toggle} onOpen={(id) => props.onOpen(id, visible.map((s) => s.id))} />
+      <SignList
+        signs={visible}
+        photos={photos}
+        excluded={excluded}
+        busy={props.busy}
+        isPhotoPending={props.isPhotoPending}
+        onToggle={toggle}
+        onOpen={(id) => props.onOpen(id, visible.map((s) => s.id))}
+        onRefreshPhoto={props.onRefreshPhoto}
+      />
       {catalog && !visible.length && <p className="text-sm text-slate-400">{catalog.signs.length ? 'Ningún producto coincide.' : 'La hoja no tiene productos activos.'}</p>}
       {catalog && catalog.issues.length > 0 && (
         <details className="rounded-md border border-amber-500/40 px-3 py-2 text-xs text-amber-200" open={catalog.issues.some((i) => i.skipped)}>

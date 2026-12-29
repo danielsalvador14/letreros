@@ -25,8 +25,10 @@ Drive ─ source.ts ─ parseCatalog ─ labelUnits ─ printList ─ layoutShee
 6. **Dibujo** (`Sheet` → `Piece` → `SignFace`): a tamaño real, en cm de CSS. `Scaled` solo lo reduce en pantalla.
 7. **Archivo**: `Workspace.runExport` monta los nodos en `.export-area`, los captura y los desmonta.
 
-Las fotos van aparte: `usePhotos` (`lib/photos.ts`) las pide de 4 en 4 y las convierte a JPEG. Al actualizar solo
-vuelve a pedir las nuevas, las reemplazadas (`photoVersions`) y las que fallaron.
+Las fotos van aparte: `usePhotos` (`lib/photos.ts`) las carga de 4 en 4. Primero busca la copia guardada
+(`lib/photoCache.ts`); si no hay, la baja, la reduce a JPEG y la guarda. Con «Actualizar» (`check`) también baja las que
+cambiaron según `photoVersions`, y `refresh` baja una sola. La versión une el id del archivo y su fecha: así se nota
+también si subieron otro con el mismo nombre.
 
 ## Dónde vive el estado
 
@@ -34,6 +36,7 @@ vuelve a pedir las nuevas, las reemplazadas (`photoVersions`) y las que fallaron
 |---|---|---|
 | Carpetas conocidas y la que está abierta | `App` | `letreros:carpetas` |
 | Ajustes (`Settings`) | `Workspace` (`chosen`) | `letreros:v1` |
+| Fotos | `usePhotos` | En Cache Storage: `letreros:fotos:<id de la carpeta>` |
 | Ancho del panel | `Workspace` | `letreros:panelWidth` |
 | Catálogo, filtro, desmarcados, hoja actual, galería y avance | `Workspace` | No |
 | Sección abierta del panel | `ControlPanel` | No |

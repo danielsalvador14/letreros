@@ -60,7 +60,9 @@ export default function Workspace({ source, onExit }: WorkspaceProps) {
   const [progress, setProgress] = useState('');
   const [message, setMessage] = useState('');
   const exportRef = useRef<HTMLDivElement>(null);
-  const { photos, srcOf } = usePhotos(source, loaded);
+  /** El catálogo se pidió con «Actualizar»: hay que revisar si cambiaron las fotos. */
+  const [checkPhotos, setCheckPhotos] = useState(false);
+  const { photos, srcOf, isPending, refresh } = usePhotos(source, loaded, checkPhotos);
   const catalog = useMemo(() => loaded && { ...loaded, signs: loaded.signs.map((s) => labelUnits(s, settings.units)) }, [loaded, settings.units]);
 
   useEffect(() => writeStorage(STORAGE_KEY, chosen), [chosen]);
@@ -84,17 +86,19 @@ export default function Workspace({ source, onExit }: WorkspaceProps) {
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (check: boolean) => {
     setLoading(true);
     setMessage('');
     try {
-      setLoaded(await source.loadCatalog());
+      const next = await source.loadCatalog();
+      setCheckPhotos(check);
+      setLoaded(next);
     } catch (err) {
       setMessage(`✖ ${errorText(err)}`);
     }
     setLoading(false);
   }, [source]);
-  useEffect(() => void load(), [load]);
+  useEffect(() => void load(false), [load]);
 
   const signs = catalog?.signs ?? [];
   // Al recargar, la ubicación elegida pudo desaparecer de la hoja
@@ -107,7 +111,17 @@ export default function Workspace({ source, onExit }: WorkspaceProps) {
   const active = signs.find((s) => s.id === gallery?.id) ?? null;
   const current = Math.min(page, Math.max(0, sheets.length - 1));
   const photoOf = (s: Sign): string | null => srcOf(s.photo);
-  const pendingPhotos = new Set(selected.map((s) => s.photo).filter((p) => p !== null && !photos.has(p))).size;
+  const pendingPhotos = new Set(selected.map((s) => s.photo).filter(isPending)).size;
+
+  const onRefreshPhoto = async (name: string) => {
+    setMessage('');
+    try {
+      await refresh(name);
+      setMessage(`✔ Foto actualizada: ${name}`);
+    } catch (err) {
+      setMessage(`✖ ${errorText(err)}`);
+    }
+  };
 
   /** Cierra la galería en la hoja del último letrero visto; si no va al PDF, se queda en la que estaba. */
   const closeGallery = () => {
@@ -183,7 +197,9 @@ export default function Workspace({ source, onExit }: WorkspaceProps) {
             setMessage('');
             setGallery({ id, ids });
           }}
-          onReload={load}
+          isPhotoPending={isPending}
+          onRefreshPhoto={source.demo ? undefined : onRefreshPhoto}
+          onReload={() => load(true)}
           onClose={onExit}
           onPdf={onPdf}
         />
@@ -203,7 +219,7 @@ export default function Workspace({ source, onExit }: WorkspaceProps) {
           sign={active}
           settings={settings}
           photo={photoOf(active)}
-          loading={active.photo !== null && !photos.has(active.photo)}
+          loading={isPending(active.photo)}
           busy={progress !== ''}
           status={progress || message}
           onSign={(id) => {

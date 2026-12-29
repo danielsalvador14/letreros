@@ -14,7 +14,7 @@ const SECTIONS = [
 ] as const;
 type SectionId = (typeof SECTIONS)[number]['value'];
 
-interface ControlPanelProps extends ProductsSectionProps {
+interface ControlPanelProps extends Omit<ProductsSectionProps, 'busy'> {
   settings: Settings;
   demo: boolean;
   loading: boolean;
@@ -54,7 +54,7 @@ export default function ControlPanel(props: ControlPanelProps) {
         <Tabs<SectionId> label="Secciones del panel" options={SECTIONS} value={section} onChange={setSection} />
       </header>
       <div key={section} className="panel-scroll min-h-0 flex-1 overflow-y-auto">
-        {section === 'productos' && <ProductsSection {...props} />}
+        {section === 'productos' && <ProductsSection {...props} busy={loading || progress !== ''} />}
         {section === 'letrero' && <SignSection settings={settings} onChange={onChange} />}
         {section === 'papel' && <PaperSection settings={settings} onChange={onChange} />}
       </div>

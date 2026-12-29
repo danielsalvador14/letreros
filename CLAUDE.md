@@ -20,7 +20,7 @@ editan aquí, sino en el repositorio `core-ai`.
 Lee antes de tocar:
 
 - **[docs/conexion-google.md](docs/conexion-google.md)**: `lib/google.ts`, `lib/source.ts` o `lib/createCatalog.ts`.
-- **[docs/arquitectura.md](docs/arquitectura.md)**: el letrero, la hoja, las fuentes, el estado de `Workspace` o la
+- **[docs/arquitectura.md](docs/arquitectura.md)**: el letrero, la hoja, las fuentes, las fotos, el estado de `Workspace` o la
   exportación. Explica el flujo de datos y los detalles que se rompen con facilidad («Qué cuidar»).
 
 La lista archivo por archivo está en la sección «Estructura» del `README.md`.
@@ -68,6 +68,7 @@ Rutas dentro de `src/`; los nombres sin extensión son componentes.
 | Vista previa / letrero en grande | `Preview` / `Gallery` |
 | Descargas, nombre del archivo y mensajes | `onPdf`, `onPng` y `runExport` en `Workspace` |
 | Calidad o peso del archivo | `lib/capture.ts`, `lib/exportPdf.ts`, `lib/exportPng.ts`, `lib/photos.ts` |
+| Fotos: carga, botón de actualizar una / copia en el navegador | `lib/photos.ts` / `lib/photoCache.ts` |
 | Logo | `assets/logo.svg`; `lib/logo.ts` lo pinta del color del texto |
 | Catálogo de ejemplo | `lib/demo.ts` |
 | Diseño en celular | `Workspace` (`isDesktop`) y clases `md:` |

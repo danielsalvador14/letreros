@@ -103,7 +103,7 @@ Cómo llenar la hoja de cálculo y conectar Google: [docs/conexion-google.md](do
 | **Catálogo** | Hasta 1000 filas y 3 ubicaciones por producto |
 | **Fotos** | JPG, PNG o WebP de hasta 25 MB |
 | **Exportación** | PDF y PNG a 360 o 720 DPI. Carta a 360 DPI: 3060 × 3960 px |
-| **Guardado** | Los ajustes y los enlaces de tus carpetas se guardan solo en tu navegador |
+| **Guardado** | Los ajustes, los enlaces de tus carpetas y una copia de las fotos se guardan solo en tu navegador |
 
 > [!IMPORTANT]
 > Quien tenga el enlace de la carpeta puede verla completa. No guardes ahí costos, proveedores ni datos
@@ -114,12 +114,13 @@ Cómo llenar la hoja de cálculo y conectar Google: [docs/conexion-google.md](do
 
 <br>
 
-- **Catálogos**: la app recuerda las carpetas que abriste y vuelve a la última. El bote de basura la olvida en ese navegador, sin borrar nada en Drive.
+- **Catálogos**: la app recuerda las carpetas que abriste y vuelve a la última. El bote de basura la olvida en ese navegador, con sus fotos guardadas, sin borrar nada en Drive.
 - **Crear un catálogo**: arma en tu Drive la carpeta con la hoja de cálculo, sus listas y fórmulas, y la subcarpeta de fotos. La app solo puede tocar los archivos que ella misma crea.
 - **Lista de productos**: se busca por nombre o descripción, sin importar los acentos, y se filtra por tipo y ubicación. Un producto nuevo entra al PDF sin tener que marcarlo.
 - **Filtros y PDF**: la ubicación decide qué se imprime. La búsqueda y el tipo solo cambian lo que ves en la lista.
 - **Copias**: con todas las ubicaciones, el PDF sigue el orden de la pestaña «Ubicaciones» y deja al final los productos que no tienen. Primero salen los medianos y luego los pequeños.
 - **Galería**: muestra una sola cara, como se ve en la tienda. Se avanza con ← y →, y ahí se descarga el PNG con las dos caras.
+- **Fotos guardadas**: se bajan de Drive una vez y quedan en el navegador. **Actualizar** baja solo las nuevas o cambiadas, y el botón de cada producto, solo la suya. Si una cambió en Drive, la lista lo avisa.
 - **Texto que cabe**: los nombres y precios largos se reducen solos. El precio lleva los centavos arriba y la cantidad debajo.
 - **Fuentes**: se eligen por separado para título, subtítulo, precio y cantidad.
 - **Sin foto**: el letrero usa un color de fondo que puedes elegir.
@@ -197,6 +198,7 @@ src/
     catalog.ts             filas a letreros, avisos, precios y copias por ubicación
     units.ts               texto de las cantidades
     photos.ts              carga y reduce las fotos
+    photoCache.ts          guarda las fotos en el navegador
     dimensions.ts          medidas, límites, DPI y reparto en hojas
     fonts.ts               fuentes disponibles y sus medidas
     logo.ts                logo pintado del color del texto

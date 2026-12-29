@@ -1,7 +1,7 @@
 import { fold, parseCatalog } from './catalog';
 import { isRecord } from './config';
 import { DEMO_LOCATIONS, DEMO_PHOTOS, DEMO_ROWS } from './demo';
-import { DRIVE, FOLDER_TYPE, GoogleError, read, SHEET_TYPE, SHEETS } from './google';
+import { DRIVE, FOLDER_TYPE, read, SHEET_TYPE, SHEETS } from './google';
 import type { Catalog } from './types';
 
 /** Carpeta de Drive con un catálogo. Su id hace de clave: quien lo tenga puede leerla. */
@@ -10,11 +10,20 @@ export interface Folder {
   name: string;
 }
 
+/** Foto recién bajada, con la versión del archivo del que salió. */
+export interface LoadedPhoto {
+  photo: Blob | string;
+  version: string;
+}
+
 /** De dónde salen los precios y las fotos: una carpeta de Drive o el catálogo de ejemplo. */
 export interface Source {
   demo: boolean;
+  /** Carpeta de Drive; null en el ejemplo, que no guarda fotos en el navegador. */
+  folderId: string | null;
   loadCatalog: () => Promise<Catalog>;
-  loadPhoto: (name: string) => Promise<Blob | string>;
+  /** Baja una foto. Con `again` busca antes el archivo en la carpeta, por si lo reemplazaron. */
+  loadPhoto: (name: string, again?: boolean) => Promise<LoadedPhoto>;
 }
 
 export const SHEET_NAME = 'Precios';
@@ -127,28 +136,39 @@ function pickSheet(files: readonly DriveFile[]): DriveFile {
   );
 }
 
+/** Cambia si editan el archivo o si suben otro con el mismo nombre. */
+const versionOf = (f: DriveFile): string => `${f.id}:${f.modified}`;
+const pickPhotos = (files: readonly DriveFile[]): Map<string, DriveFile> => new Map(files.filter((f) => PHOTO_TYPES.includes(f.mimeType)).map((f) => [f.name, f]));
+
 export function openFolder({ id }: Folder): Source {
+  let photosId = id;
   let photos = new Map<string, DriveFile>();
   return {
     demo: false,
+    folderId: id,
     loadCatalog: async () => {
       const files = await listFolder(id);
       const sheet = pickSheet(files);
       const sub = files.find((f) => f.mimeType === FOLDER_TYPE && fold(f.name) === PHOTOS_NAME);
       const [{ rows, locations }, images] = await Promise.all([readSheet(sheet.id), sub ? listFolder(sub.id) : files]);
-      photos = new Map(images.filter((f) => PHOTO_TYPES.includes(f.mimeType)).map((f) => [f.name, f]));
-      return parseCatalog(rows, new Map([...photos].map(([name, f]) => [name, f.modified])), locations);
+      photosId = sub?.id ?? id;
+      photos = pickPhotos(images);
+      return parseCatalog(rows, new Map([...photos].map(([name, f]) => [name, versionOf(f)])), locations);
     },
-    loadPhoto: async (name) => {
+    loadPhoto: async (name, again = false) => {
+      if (again) photos = pickPhotos(await listFolder(photosId));
       const file = photos.get(name);
-      if (!file || file.size > MAX_PHOTO_BYTES) throw new GoogleError(404);
-      return (await read(`${DRIVE}/${file.id}`, { alt: 'media', supportsAllDrives: 'true' })).blob();
+      if (!file) throw new Error(`La foto «${name}» ya no está en la carpeta. Si cambió de nombre, corrígelo en la hoja y pulsa «Actualizar».`);
+      if (file.size > MAX_PHOTO_BYTES) throw new Error(`La foto «${name}» pesa más de 25 MB.`);
+      const photo = await (await read(`${DRIVE}/${file.id}`, { alt: 'media', supportsAllDrives: 'true' })).blob();
+      return { photo, version: versionOf(file) };
     },
   };
 }
 
 export const demoSource: Source = {
   demo: true,
-  loadCatalog: async () => parseCatalog(DEMO_ROWS, new Map(Object.keys(DEMO_PHOTOS).map((name) => [name, 1])), DEMO_LOCATIONS),
-  loadPhoto: async (name) => DEMO_PHOTOS[name],
+  folderId: null,
+  loadCatalog: async () => parseCatalog(DEMO_ROWS, new Map(Object.keys(DEMO_PHOTOS).map((name) => [name, ''])), DEMO_LOCATIONS),
+  loadPhoto: async (name) => ({ photo: DEMO_PHOTOS[name], version: '' }),
 };

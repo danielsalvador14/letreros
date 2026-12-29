@@ -3,6 +3,7 @@ import Login from './components/Login';
 import Workspace from './components/Workspace';
 import { isRecord } from './lib/config';
 import { canRead } from './lib/google';
+import { forgetPhotos } from './lib/photoCache';
 import { demoSource, isFolder, openFolder, type Folder, type Source } from './lib/source';
 import { readStorage, writeStorage } from './lib/storage';
 
@@ -46,7 +47,10 @@ export default function App() {
     <Login
       folders={canRead ? saved.folders : []}
       onSave={(folder) => setSaved((s) => ({ ...s, folders: addFolder(s.folders, folder) }))}
-      onForget={(id) => setSaved((s) => ({ ...s, folders: s.folders.filter((f) => f.id !== id) }))}
+      onForget={(id) => {
+        setSaved((s) => ({ ...s, folders: s.folders.filter((f) => f.id !== id) }));
+        void forgetPhotos(id);
+      }}
       onOpen={onOpen}
       onDemo={() => setSource(demoSource)}
     />
