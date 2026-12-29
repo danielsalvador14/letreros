@@ -48,7 +48,7 @@ export default function CreateCatalog({ onCreated, onOpen, onCancel }: CreateCat
     return (
       <div className="space-y-4 text-sm">
         <p>
-          Listo: se creó la carpeta <b>{folder.name}</b> en tu Drive. Llena la hoja «Precios» y sube las imágenes a «fotos».
+          Listo: se creó la carpeta <b>{folder.name}</b> en tu Drive. En la hoja «Precios», escribe tus productos en la pestaña «Productos» y elige en «Precios» los que quieras imprimir. Las imágenes van en «fotos».
         </p>
         <a href={url} target="_blank" rel="noreferrer" className={mainCls}>
           <ExternalLink size={16} /> Abrir la carpeta en Drive

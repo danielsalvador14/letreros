@@ -139,6 +139,35 @@ export function Segmented<T extends string | number>({ options, value, onChange,
   );
 }
 
+interface SelectProps {
+  label: string;
+  options: readonly { value: string; label: string }[];
+  value: string;
+  onChange: (v: string) => void;
+  def?: string;
+}
+
+/** Lista desplegable con su etiqueta al lado; para opciones que no caben en `Segmented`. */
+export function Select({ label, options, value, onChange, def }: SelectProps) {
+  return (
+    <label {...anchor(label)} className="flex items-center gap-3 text-xs text-slate-400">
+      {label}
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="min-w-0 flex-1 rounded-md border border-slate-700 bg-slate-900 px-2 py-2 text-sm text-slate-100 focus:border-amber-500 focus:outline-none"
+      >
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+      <ResetButton value={value} def={def} onReset={onChange} />
+    </label>
+  );
+}
+
 interface ToggleProps {
   label: ReactNode;
   checked: boolean;

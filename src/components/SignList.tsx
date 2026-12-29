@@ -35,7 +35,7 @@ export default function SignList({ signs, photos, excluded, activeId, onToggle, 
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm text-slate-100">{s.name}</span>
                 <span className={`block truncate text-xs ${failed ? 'text-amber-300' : 'text-slate-400'}`}>
-                  {failed ? 'No se pudo cargar la foto' : [SIZE_LABELS[s.size], s.description].filter(Boolean).join(' · ')}
+                  {failed ? 'No se pudo cargar la foto' : [SIZE_LABELS[s.size], s.description, s.locations.join(', ')].filter(Boolean).join(' · ')}
                 </span>
               </span>
               <span className="flex-none text-right">

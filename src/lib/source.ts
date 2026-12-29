@@ -1,6 +1,6 @@
 import { fold, parseCatalog } from './catalog';
 import { isRecord } from './config';
-import { DEMO_PHOTOS, DEMO_ROWS } from './demo';
+import { DEMO_LOCATIONS, DEMO_PHOTOS, DEMO_ROWS } from './demo';
 import { DRIVE, FOLDER_TYPE, GoogleError, read, SHEET_TYPE, SHEETS } from './google';
 import type { Catalog } from './types';
 
@@ -19,6 +19,7 @@ export interface Source {
 
 export const SHEET_NAME = 'Precios';
 export const PHOTOS_NAME = 'fotos';
+export const LOCATIONS_NAME = 'Ubicaciones';
 
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_PHOTO_BYTES = 25 * 1024 * 1024;
@@ -75,17 +76,27 @@ async function listFolder(id: string): Promise<DriveFile[]> {
   return files;
 }
 
-/** Filas de la primera pestaña. */
-async function readValues(sheetId: string, valueRenderOption: string): Promise<unknown[][]> {
-  const data: unknown = await (await read(`${SHEETS}/${sheetId}/values/A1:Z1002`, { valueRenderOption })).json();
+/** Nombres de las pestañas, en orden. */
+async function readTabs(sheetId: string): Promise<string[]> {
+  const data: unknown = await (await read(`${SHEETS}/${sheetId}`, { fields: 'sheets.properties.title' })).json();
+  if (!isRecord(data) || !Array.isArray(data.sheets)) throw new Error('Google respondió con datos inesperados.');
+  return (data.sheets as unknown[])
+    .map((s) => (isRecord(s) && isRecord(s.properties) ? s.properties.title : null))
+    .filter((t) => typeof t === 'string');
+}
+
+/** Filas de una pestaña. */
+async function readValues(sheetId: string, tab: string, valueRenderOption: string): Promise<unknown[][]> {
+  const range = encodeURIComponent(`'${tab.replaceAll("'", "''")}'!A1:Z1002`);
+  const data: unknown = await (await read(`${SHEETS}/${sheetId}/values/${range}`, { valueRenderOption })).json();
   const values = isRecord(data) ? (data.values ?? []) : null;
   if (!Array.isArray(values) || !values.every(Array.isArray)) throw new Error('Google respondió con datos inesperados.');
   return values;
 }
 
 /** Texto tal como se ve en la hoja, salvo los precios, que van como número. */
-async function readRows(sheetId: string): Promise<unknown[][]> {
-  const [texts, values] = await Promise.all([readValues(sheetId, 'FORMATTED_VALUE'), readValues(sheetId, 'UNFORMATTED_VALUE')]);
+async function readRows(sheetId: string, tab: string): Promise<unknown[][]> {
+  const [texts, values] = await Promise.all([readValues(sheetId, tab, 'FORMATTED_VALUE'), readValues(sheetId, tab, 'UNFORMATTED_VALUE')]);
   const isPrice = (texts[0] ?? []).map((h) => fold(String(h)).startsWith('precio'));
   return texts.map((row, i) =>
     row.map((text, j) => {
@@ -93,6 +104,18 @@ async function readRows(sheetId: string): Promise<unknown[][]> {
       return isPrice[j] && typeof value === 'number' ? value : text;
     }),
   );
+}
+
+/** Letreros de la pestaña «Precios» (o la primera, si ninguna se llama así) y lista de ubicaciones, si la hay. */
+async function readSheet(sheetId: string): Promise<{ rows: unknown[][]; locations: unknown[] }> {
+  const tabs = await readTabs(sheetId);
+  const find = (name: string) => tabs.find((t) => fold(t) === fold(name));
+  const places = find(LOCATIONS_NAME);
+  const [rows, list] = await Promise.all([
+    readRows(sheetId, find(SHEET_NAME) ?? tabs[0] ?? SHEET_NAME),
+    places === undefined ? [] : readValues(sheetId, places, 'FORMATTED_VALUE'),
+  ]);
+  return { rows, locations: list.slice(1).map((row) => row[0]) };
 }
 
 function pickSheet(files: readonly DriveFile[]): DriveFile {
@@ -112,9 +135,9 @@ export function openFolder({ id }: Folder): Source {
       const files = await listFolder(id);
       const sheet = pickSheet(files);
       const sub = files.find((f) => f.mimeType === FOLDER_TYPE && fold(f.name) === PHOTOS_NAME);
-      const [rows, images] = await Promise.all([readRows(sheet.id), sub ? listFolder(sub.id) : files]);
+      const [{ rows, locations }, images] = await Promise.all([readSheet(sheet.id), sub ? listFolder(sub.id) : files]);
       photos = new Map(images.filter((f) => PHOTO_TYPES.includes(f.mimeType)).map((f) => [f.name, f]));
-      return parseCatalog(rows, new Map([...photos].map(([name, f]) => [name, f.modified])));
+      return parseCatalog(rows, new Map([...photos].map(([name, f]) => [name, f.modified])), locations);
     },
     loadPhoto: async (name) => {
       const file = photos.get(name);
@@ -126,6 +149,6 @@ export function openFolder({ id }: Folder): Source {
 
 export const demoSource: Source = {
   demo: true,
-  loadCatalog: async () => parseCatalog(DEMO_ROWS, new Map(Object.keys(DEMO_PHOTOS).map((name) => [name, 1]))),
+  loadCatalog: async () => parseCatalog(DEMO_ROWS, new Map(Object.keys(DEMO_PHOTOS).map((name) => [name, 1])), DEMO_LOCATIONS),
   loadPhoto: async (name) => DEMO_PHOTOS[name],
 };

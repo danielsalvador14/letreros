@@ -11,6 +11,7 @@ hoja carta, se doblan a la mitad y muestran lo mismo por ambos lados.
 
 1. Pega el enlace de tu carpeta o crea un catálogo nuevo. También puedes abrir el de ejemplo.
 2. Elige un producto y descárgalo en **PNG**, o marca varios y descarga el **PDF** con todas las hojas.
+   Al elegir una **ubicación**, el PDF lleva solo sus letreros; con todas, sale una copia por ubicación.
 3. Imprime al **100 %**, sin ajustar a la página. Corta los pequeños por la línea central y dobla por la
    horizontal.
 
@@ -21,7 +22,7 @@ hoja carta, se doblan a la mitad y muestran lo mismo por ambos lados.
 
 Cada letrero lleva nombre, descripción, precio con su cantidad, hasta dos precios más, foto de fondo y
 logo. En cada cara, el texto va en la mitad superior; la inferior se mete en el producto y solo lleva el
-logo. Los precios se cambian en la hoja de cálculo; en la app basta con pulsar **Actualizar**.
+logo. En los ajustes se elige cómo se escribe cada porción: «250 g», «1/4 kg» o «cuarto». Los precios se cambian en la hoja de cálculo; en la app basta con pulsar **Actualizar**.
 
 La carpeta y la configuración de Google se explican en
 [docs/conexion-google.md](docs/conexion-google.md). El repositorio no contiene enlaces ni precios.

@@ -22,6 +22,8 @@ export interface Sign {
   size: SignSize;
   /** Nombre exacto del archivo en la carpeta; null si no lleva foto o no se encontró. */
   photo: string | null;
+  /** Lugares de la tienda donde va; puede no tener. */
+  locations: readonly string[];
 }
 
 /** Aviso sobre una fila de la hoja de cálculo. */
@@ -38,7 +40,14 @@ export interface Catalog {
   issues: readonly RowIssue[];
   /** Nombre de cada foto y una marca que cambia cuando se reemplaza el archivo. */
   photoVersions: ReadonlyMap<string, number>;
+  /** Ubicaciones con letreros, en el orden de la pestaña «Ubicaciones». */
+  locations: readonly string[];
 }
+
+/** Porciones cuyo texto se elige en los ajustes. */
+export type Pack = 'kg1' | 'g250' | 'g125' | 'g100' | 'g50';
+/** Cómo se escribe cada porción en el letrero. */
+export type UnitLabels = Readonly<Record<Pack, string>>;
 
 export interface Settings {
   exportDpi: ExportDpi;
@@ -48,4 +57,5 @@ export interface Settings {
   guides: boolean;
   /** Fondo de los letreros sin foto. */
   background: string;
+  units: UnitLabels;
 }

@@ -4,6 +4,7 @@ import ControlPanel, { type Filter } from './ControlPanel';
 import PanelResizer from './PanelResizer';
 import Preview from './Preview';
 import Sheet, { Piece } from './Sheet';
+import { printList } from '../lib/catalog';
 import { normalizeSettings } from '../lib/config';
 import { layoutSheets, pieceSize, SHEET, SIZE_LABELS, toExportPx } from '../lib/dimensions';
 import { slug } from '../lib/download';
@@ -12,6 +13,7 @@ import { exportSheetPng } from '../lib/exportPng';
 import { usePhotos } from '../lib/photos';
 import type { Source } from '../lib/source';
 import { readStorage, writeStorage } from '../lib/storage';
+import { labelUnits } from '../lib/units';
 import type { Catalog, Settings, Sign } from '../lib/types';
 
 const STORAGE_KEY = 'letreros:v1';
@@ -39,9 +41,9 @@ export default function Workspace({ source, onExit }: WorkspaceProps) {
   const [settings, setSettings] = useState<Settings>(() => normalizeSettings(readStorage(STORAGE_KEY)));
   const [panelWidth, setPanelWidth] = useState(loadPanelWidth);
   const [windowW, setWindowW] = useState(() => window.innerWidth);
-  const [catalog, setCatalog] = useState<Catalog | null>(null);
+  const [loaded, setLoaded] = useState<Catalog | null>(null);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<Filter>({ text: '', size: 'todos' });
+  const [filter, setFilter] = useState<Filter>({ text: '', size: 'todos', location: '' });
   // Se guardan los desmarcados: un producto nuevo entra al PDF sin tener que marcarlo
   const [excluded, setExcluded] = useState<ReadonlySet<string>>(new Set());
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -50,7 +52,8 @@ export default function Workspace({ source, onExit }: WorkspaceProps) {
   const [progress, setProgress] = useState('');
   const [message, setMessage] = useState('');
   const exportRef = useRef<HTMLDivElement>(null);
-  const { photos, srcOf } = usePhotos(source, catalog);
+  const { photos, srcOf } = usePhotos(source, loaded);
+  const catalog = useMemo(() => loaded && { ...loaded, signs: loaded.signs.map((s) => labelUnits(s, settings.units)) }, [loaded, settings.units]);
 
   useEffect(() => writeStorage(STORAGE_KEY, settings), [settings]);
   useEffect(() => writeStorage(PANEL_KEY, panelWidth), [panelWidth]);
@@ -64,7 +67,7 @@ export default function Workspace({ source, onExit }: WorkspaceProps) {
     setLoading(true);
     setMessage('');
     try {
-      setCatalog(await source.loadCatalog());
+      setLoaded(await source.loadCatalog());
     } catch (err) {
       setMessage(`✖ ${errorText(err)}`);
     }
@@ -73,7 +76,12 @@ export default function Workspace({ source, onExit }: WorkspaceProps) {
   useEffect(() => void load(), [load]);
 
   const signs = catalog?.signs ?? [];
-  const selected = useMemo(() => (catalog?.signs ?? []).filter((s) => !excluded.has(s.id)), [catalog, excluded]);
+  // Al recargar, la ubicación elegida pudo desaparecer de la hoja
+  const location = catalog?.locations.includes(filter.location) ? filter.location : '';
+  const selected = useMemo(
+    () => (catalog ? printList(catalog.signs.filter((s) => !excluded.has(s.id)), catalog.locations, location) : []),
+    [catalog, excluded, location],
+  );
   const sheets = useMemo(() => layoutSheets(selected), [selected]);
   const active = signs.find((s) => s.id === activeId) ?? null;
   const current = Math.min(page, Math.max(0, sheets.length - 1));
@@ -129,7 +137,7 @@ export default function Workspace({ source, onExit }: WorkspaceProps) {
           catalog={catalog}
           photos={photos}
           settings={settings}
-          filter={filter}
+          filter={{ ...filter, location }}
           excluded={excluded}
           active={active}
           demo={source.demo}
@@ -138,6 +146,7 @@ export default function Workspace({ source, onExit }: WorkspaceProps) {
           message={message}
           pendingPhotos={pendingPhotos}
           selectedCount={selected.length}
+          copies={selected.length - new Set(selected).size}
           onSettings={setSettings}
           onFilter={setFilter}
           onExcluded={setExcluded}
@@ -166,7 +175,7 @@ export default function Workspace({ source, onExit }: WorkspaceProps) {
       {exporting && (
         <div ref={exportRef} aria-hidden className="export-area">
           {exporting === 'pdf'
-            ? sheets.map((s) => <Sheet key={s[0].id} signs={s} settings={settings} photoOf={photoOf} />)
+            ? sheets.map((s, i) => <Sheet key={i} signs={s} settings={settings} photoOf={photoOf} />)
             : active && <Piece sign={active} settings={settings} photo={photoOf(active)} />}
         </div>
       )}
