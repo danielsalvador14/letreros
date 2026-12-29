@@ -17,8 +17,13 @@ editan aquí, sino en el repositorio `core-ai`.
 
 **Si un cambio altera este mapa, actualízalo en el mismo merge request.**
 
-La conexión con Google y su seguridad están en **[docs/conexion-google.md](docs/conexion-google.md)**:
-léelo antes de tocar `lib/google.ts`, `lib/source.ts` o `lib/createCatalog.ts`.
+Lee antes de tocar:
+
+- **[docs/conexion-google.md](docs/conexion-google.md)**: `lib/google.ts`, `lib/source.ts` o `lib/createCatalog.ts`.
+- **[docs/arquitectura.md](docs/arquitectura.md)**: el letrero, la hoja, las fuentes, el estado de `Workspace` o la
+  exportación. Explica el flujo de datos y los detalles que se rompen con facilidad («Qué cuidar»).
+
+La lista archivo por archivo está en la sección «Estructura» del `README.md`.
 
 ```
 App.tsx  ── guarda las carpetas conocidas (localStorage) y, según haya una abierta:
@@ -33,22 +38,50 @@ App.tsx  ── guarda las carpetas conocidas (localStorage) y, según haya una 
             └─ Sheet → Piece (dos caras) → SignFace → FitBox (reduce el texto para que quepa) → PriceTag
 ```
 
-- **Datos**: `lib/google.ts` (peticiones e inicio de sesión) → `lib/source.ts` (lee la carpeta) →
-  `lib/catalog.ts` (filas a letreros, con avisos; `printList` decide las copias por ubicación). `lib/createCatalog.ts` arma
-  una carpeta nueva y `lib/demo.ts` es el catálogo de ejemplo.
-- **Cantidades**: `lib/units.ts` reconoce la porción («1/4 kg») y pone el texto elegido en los ajustes.
-- **Fotos**: `lib/photos.ts` las carga de 4 en 4 y las reduce a JPEG.
-- **Medidas**: `lib/dimensions.ts`; dependen del papel, el margen y la separación de los ajustes; `layoutSheets` reparte los letreros en hojas.
-- **Exportación**: `Workspace` monta los letreros en `.export-area` solo mientras exporta;
-  `lib/exportPng.ts` y `lib/exportPdf.ts` los capturan y `lib/pdf.ts` arma el archivo.
-- **Logo**: `src/assets/logo.svg`; `lib/logo.ts` lo pinta del color del texto.
+### Dónde está cada cosa
+
+Rutas dentro de `src/`; los nombres sin extensión son componentes.
+
+| Si el cambio es sobre… | Empieza en |
+|---|---|
+| Pantalla inicial, carpetas recientes | `Login`; se guardan en `App` |
+| Crear catálogo: ventana / hoja, fórmulas y colores | `CreateCatalog` / `lib/createCatalog.ts` |
+| Enlace de la carpeta, pestañas y archivos que se leen | `lib/source.ts` |
+| Mensajes de error de Google | `GoogleError` en `lib/google.ts` |
+| Columnas, validación y avisos de filas | `parseCatalog` en `lib/catalog.ts` |
+| Copias y orden por ubicación | `printList` en `lib/catalog.ts` |
+| Orden de las hojas y letreros por hoja | `layoutSheets` y `PER_SHEET` en `lib/dimensions.ts` |
+| Buscador, filtros, marcar y desmarcar | `ControlPanel`, sección `productos` |
+| Renglón de la lista | `SignList` |
+| Ajustes de velo, logo, fuentes y cantidades | `ControlPanel`, sección `letrero` |
+| Ajustes de hoja, margen, separación, calidad y guías | `ControlPanel`, sección `papel` |
+| Aspecto de los controles (listas, deslizadores, ↺) | `ui` |
+| Tamaños y posición de los textos, velo, foto y logo | `SignFace` (`STYLES`, `VEILS`) |
+| Signo $, centavos y cantidad | `PriceTag` |
+| Texto que no cabe o se encoge de más | `FitBox` y su `fitKey` en `SignFace` |
+| Formato de los números | `formatPrice` (lista) y `splitPrice` (letrero) en `lib/catalog.ts` |
+| Texto de las porciones («1/4 kg», «cuarto») | `PACK_INFO` en `lib/units.ts` |
+| Cara girada, líneas de doblez y corte | `Sheet` |
+| Tamaños de papel y límites | `lib/dimensions.ts` |
+| Vista previa / letrero en grande | `Preview` / `Gallery` |
+| Descargas, nombre del archivo y mensajes | `onPdf`, `onPng` y `runExport` en `Workspace` |
+| Calidad o peso del archivo | `lib/exportPdf.ts`, `lib/exportPng.ts`, `lib/photos.ts` |
+| Logo | `assets/logo.svg`; `lib/logo.ts` lo pinta del color del texto |
+| Catálogo de ejemplo | `lib/demo.ts` |
+| Diseño en celular | `Workspace` (`isDesktop`) y clases `md:` |
+| Sitios permitidos (política de seguridad) | `vite.config.ts` |
 
 ### Recetas
 
 - **Nueva columna**: `PRODUCTS`, `SIGNS` y sus fórmulas en `createCatalog.ts` → `Sign` en `types.ts` → `parseCatalog` → `demo.ts` →
   tabla de `docs/conexion-google.md`.
-- **Nueva porción**: `PACKS` en `createCatalog.ts` → `Pack` en `types.ts` → `PACK_INFO` en `units.ts` → `DEFAULT_SETTINGS`.
+- **Nueva porción**: columna en `PRODUCTS`, `PACKS` y su formato de dinero en `createCatalog.ts` → `Pack` en `types.ts` →
+  `PACK_INFO` en `units.ts` → `DEFAULT_SETTINGS`.
 - **Nuevo ajuste**: tipo en `types.ts` → valor en `DEFAULT_SETTINGS` → validación en
-  `normalizeSettings` → control en `ControlPanel` → uso en `Sheet` o `SignFace`.
+  `normalizeSettings` → control en `ControlPanel` → uso en `Sheet` o `SignFace` (y en `fitKey` si cambia el tamaño del texto).
+- **Nuevo tamaño de hoja**: `PaperId` en `types.ts` → `PAPERS` y `PAPER_IDS` en `dimensions.ts` → tablas del `README.md`.
+- **Nuevo tipo de letrero**: `SignSize` en `types.ts` → `SIZE_LABELS`, `PER_SHEET` y `layoutSheets` en `dimensions.ts` → `STYLES` en
+  `SignFace` → `SIZES` en `catalog.ts` → lista de `tipo` en `createCatalog.ts` → filtro en `ControlPanel` → cortes en `Sheet`.
+- **Nueva sección del panel**: `SECTIONS` y su bloque en `ControlPanel`.
 - **Nueva fuente**: importarla en `main.tsx` desde Fontsource → `FontId` en `types.ts` → `FONTS` en `fonts.ts`. `loadFonts`
   la espera antes de dibujar: si no, se mide mal el texto. `PriceTag` alinea el precio con las medidas de cada fuente.
