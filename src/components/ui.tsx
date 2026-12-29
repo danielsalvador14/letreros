@@ -52,6 +52,35 @@ export function Section({ children }: SectionProps) {
   return <section className="space-y-3 px-5 py-4">{children}</section>;
 }
 
+interface TabsProps<T extends string> {
+  label: string;
+  options: readonly { value: T; label: string; icon: ReactNode }[];
+  value: T;
+  onChange: (v: T) => void;
+}
+
+/** Barra de íconos para cambiar de sección. */
+export function Tabs<T extends string>({ label, options, value, onChange }: TabsProps<T>) {
+  return (
+    <nav aria-label={label} className="flex gap-1">
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          aria-current={value === o.value ? 'page' : undefined}
+          onClick={() => onChange(o.value)}
+          className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-xs md:flex-col md:gap-1 font-medium transition ${
+            value === o.value ? 'bg-amber-500 text-slate-950' : 'text-slate-300 hover:bg-slate-800'
+          }`}
+        >
+          {o.icon}
+          {o.label}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
 interface SliderProps {
   label: ReactNode;
   value: number;
