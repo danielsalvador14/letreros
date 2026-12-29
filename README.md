@@ -174,7 +174,10 @@ src/
     Login.tsx              pantalla inicial: abrir por enlace, recientes o ejemplo
     CreateCatalog.tsx      crear un catálogo en Drive
     Workspace.tsx          catálogo abierto: estado, selección y exportación
-    ControlPanel.tsx       panel: Productos, Letrero, Papel y descarga del PDF
+    ControlPanel.tsx       panel: pestañas y descarga del PDF
+    ProductsSection.tsx    pestaña Productos: buscador, filtros y avisos
+    SignSection.tsx        pestaña Letrero: velo, logo, fuentes y cantidades
+    PaperSection.tsx       pestaña Papel: hoja, margen, separación y calidad
     SignList.tsx           lista de productos con casillas
     PanelResizer.tsx       divisor arrastrable para el ancho del panel
     Preview.tsx            vista de impresión, hoja por hoja
@@ -201,6 +204,7 @@ src/
     defaults.ts            valores de fábrica
     config.ts              valida los ajustes guardados
     storage.ts             lectura y escritura en localStorage
+    capture.ts             dibuja un letrero u hoja a la resolución elegida
     exportPng.ts           PNG con sus DPI guardados en el archivo
     exportPdf.ts           captura las hojas una por una
     pdf.ts                 arma el archivo PDF

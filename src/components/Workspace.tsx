@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import ControlPanel, { type Filter } from './ControlPanel';
+import ControlPanel from './ControlPanel';
 import Gallery from './Gallery';
 import PanelResizer from './PanelResizer';
 import Preview from './Preview';
+import type { Filter } from './ProductsSection';
 import Sheet, { Piece } from './Sheet';
 import { printList } from '../lib/catalog';
 import { normalizeSettings } from '../lib/config';

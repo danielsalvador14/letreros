@@ -1,6 +1,7 @@
-import { toPng } from 'html-to-image';
-import { CSS_DPI, DEFAULT_EXPORT_DPI } from './dimensions';
+import { captureNode } from './capture';
+import type { Size } from './dimensions';
 import { download } from './download';
+import type { ExportDpi } from './types';
 
 // ---- CRC32 para escribir el chunk pHYs (resolución física) en el PNG ----
 const CRC_TABLE = (() => {
@@ -43,39 +44,16 @@ function pngWithDpi(dataUrl: string, dpi: number): Blob {
   return new Blob([out], { type: 'image/png' });
 }
 
-export interface ExportOptions {
+interface ExportOptions {
   /** Tamaño final en píxeles a la resolución de exportación. */
-  exportPx: { w: number; h: number };
-  dpi?: number;
-  filename?: string;
-  backgroundColor?: string;
+  exportPx: Size;
+  dpi: ExportDpi;
+  filename: string;
 }
 
-export async function exportSheetPng(
-  node: HTMLElement,
-  { exportPx, dpi = DEFAULT_EXPORT_DPI, filename = 'letreros.png', backgroundColor = '#ffffff' }: ExportOptions,
-): Promise<{ width: number; height: number }> {
-  if (document.fonts?.ready) await document.fonts.ready;
-
-  const width = node.offsetWidth;
-  const height = node.offsetHeight;
-  const options = {
-    cacheBust: true,
-    backgroundColor,
-    width,
-    height,
-    // Tamaño exacto del lienzo final: ancho x alto de la hoja a la resolución elegida
-    // (+0.001 evita que el redondeo de coma flotante trunque un píxel: 4015.999 -> 4015)
-    canvasWidth: ((exportPx.w + 0.001) * CSS_DPI) / dpi,
-    canvasHeight: ((exportPx.h + 0.001) * CSS_DPI) / dpi,
-    pixelRatio: dpi / CSS_DPI,
-    style: { transform: 'none', margin: '0' },
-    filter: (n: HTMLElement) => !(n instanceof HTMLElement && n.dataset.exportIgnore !== undefined),
-  };
-
-  // Primera pasada de "calentamiento": html-to-image a veces omite imágenes/fuentes en la primera captura.
-  await toPng(node, { ...options, pixelRatio: 0.25 });
-  const dataUrl = await toPng(node, options);
-  download(pngWithDpi(dataUrl, dpi), filename);
-  return { width: Math.floor(options.canvasWidth * options.pixelRatio), height: Math.floor(options.canvasHeight * options.pixelRatio) };
+/** Descarga un nodo de tamaño real como PNG, con sus DPI guardados en el archivo. */
+export async function exportSheetPng(node: HTMLElement, { exportPx, dpi, filename }: ExportOptions): Promise<void> {
+  await document.fonts.ready;
+  const canvas = await captureNode(node, { exportPx, dpi });
+  download(pngWithDpi(canvas.toDataURL(), dpi), filename);
 }

@@ -30,8 +30,10 @@ App.tsx  ── guarda las carpetas conocidas (localStorage) y, según haya una 
   ├─ Login.tsx      abre una carpeta por su enlace o el catálogo de ejemplo
   │    └─ CreateCatalog  inicia sesión con Google y crea la carpeta
   └─ Workspace.tsx  estado: catálogo, settings, selección y exportación
-       ├─ ControlPanel.tsx  secciones Productos, Letrero y Papel, y descargas
-       │    └─ SignList       lista con casillas
+       ├─ ControlPanel.tsx  pestañas y descarga del PDF
+       │    ├─ ProductsSection  buscador, filtros, avisos y SignList (lista con casillas)
+       │    ├─ SignSection      velo, logo, fuentes y cantidades
+       │    └─ PaperSection     hoja, margen, separación, calidad y guías
        ├─ PanelResizer.tsx  (divisor; no se monta en celular)
        ├─ Gallery.tsx       ventana con una sola cara y la descarga en PNG
        └─ Preview.tsx       vista de impresión, hoja por hoja (Scaled ajusta el tamaño a la pantalla)
@@ -51,10 +53,10 @@ Rutas dentro de `src/`; los nombres sin extensión son componentes.
 | Columnas, validación y avisos de filas | `parseCatalog` en `lib/catalog.ts` |
 | Copias y orden por ubicación | `printList` en `lib/catalog.ts` |
 | Orden de las hojas y letreros por hoja | `layoutSheets` y `PER_SHEET` en `lib/dimensions.ts` |
-| Buscador, filtros, marcar y desmarcar | `ControlPanel`, sección `productos` |
+| Buscador, filtros, marcar y desmarcar | `ProductsSection` |
 | Renglón de la lista | `SignList` |
-| Ajustes de velo, logo, fuentes y cantidades | `ControlPanel`, sección `letrero` |
-| Ajustes de hoja, margen, separación, calidad y guías | `ControlPanel`, sección `papel` |
+| Ajustes de velo, logo, fuentes y cantidades | `SignSection` |
+| Ajustes de hoja, margen, separación, calidad y guías | `PaperSection` |
 | Aspecto de los controles (listas, deslizadores, ↺) | `ui` |
 | Tamaños y posición de los textos, velo, foto y logo | `SignFace` (`STYLES`, `VEILS`) |
 | Signo $, centavos y cantidad | `PriceTag` |
@@ -65,7 +67,7 @@ Rutas dentro de `src/`; los nombres sin extensión son componentes.
 | Tamaños de papel y límites | `lib/dimensions.ts` |
 | Vista previa / letrero en grande | `Preview` / `Gallery` |
 | Descargas, nombre del archivo y mensajes | `onPdf`, `onPng` y `runExport` en `Workspace` |
-| Calidad o peso del archivo | `lib/exportPdf.ts`, `lib/exportPng.ts`, `lib/photos.ts` |
+| Calidad o peso del archivo | `lib/capture.ts`, `lib/exportPdf.ts`, `lib/exportPng.ts`, `lib/photos.ts` |
 | Logo | `assets/logo.svg`; `lib/logo.ts` lo pinta del color del texto |
 | Catálogo de ejemplo | `lib/demo.ts` |
 | Diseño en celular | `Workspace` (`isDesktop`) y clases `md:` |
@@ -78,10 +80,10 @@ Rutas dentro de `src/`; los nombres sin extensión son componentes.
 - **Nueva porción**: columna en `PRODUCTS`, `PACKS` y su formato de dinero en `createCatalog.ts` → `Pack` en `types.ts` →
   `PACK_INFO` en `units.ts` → `DEFAULT_SETTINGS`.
 - **Nuevo ajuste**: tipo en `types.ts` → valor en `DEFAULT_SETTINGS` → validación en
-  `normalizeSettings` → control en `ControlPanel` → uso en `Sheet` o `SignFace` (y en `fitKey` si cambia el tamaño del texto).
+  `normalizeSettings` → control en `SignSection` o `PaperSection` → uso en `Sheet` o `SignFace` (y en `fitKey` si cambia el tamaño del texto).
 - **Nuevo tamaño de hoja**: `PaperId` en `types.ts` → `PAPERS` y `PAPER_IDS` en `dimensions.ts` → tablas del `README.md`.
 - **Nuevo tipo de letrero**: `SignSize` en `types.ts` → `SIZE_LABELS`, `PER_SHEET` y `layoutSheets` en `dimensions.ts` → `STYLES` en
-  `SignFace` → `SIZES` en `catalog.ts` → lista de `tipo` en `createCatalog.ts` → filtro en `ControlPanel` → cortes en `Sheet`.
-- **Nueva sección del panel**: `SECTIONS` y su bloque en `ControlPanel`.
+  `SignFace` → `SIZES` en `catalog.ts` → lista de `tipo` en `createCatalog.ts` → filtro en `ProductsSection` → cortes en `Sheet`.
+- **Nueva sección del panel**: su componente → `SECTIONS` y su línea en `ControlPanel`.
 - **Nueva fuente**: importarla en `main.tsx` desde Fontsource → `FontId` en `types.ts` → `FONTS` en `fonts.ts`. `loadFonts`
   la espera antes de dibujar: si no, se mide mal el texto. `PriceTag` alinea el precio con las medidas de cada fuente.
