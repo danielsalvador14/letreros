@@ -10,7 +10,8 @@ hoja carta u oficio, se doblan a la mitad y muestran lo mismo por ambos lados.
 ## Uso
 
 1. Pega el enlace de tu carpeta o crea un catálogo nuevo. También puedes abrir el de ejemplo.
-2. Elige un producto y descárgalo en **PNG**, o marca varios y descarga el **PDF** con todas las hojas.
+2. Abre un producto para verlo como queda en la tienda y descargarlo en **PNG**, o marca varios y descarga
+   el **PDF** con todas las hojas.
    Al elegir una **ubicación**, el PDF lleva solo sus letreros; con todas, sale una copia por ubicación.
 3. Imprime al **100 %**, sin ajustar a la página. Corta los pequeños por la línea central y dobla por la
    horizontal.

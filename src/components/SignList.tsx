@@ -7,20 +7,19 @@ interface SignListProps {
   signs: readonly Sign[];
   photos: PhotoMap;
   excluded: ReadonlySet<string>;
-  activeId: string | null;
   onToggle: (id: string) => void;
   onOpen: (id: string) => void;
 }
 
-/** Lista del catálogo: la casilla decide si entra al PDF y el renglón abre su vista previa. */
-export default function SignList({ signs, photos, excluded, activeId, onToggle, onOpen }: SignListProps) {
+/** Lista del catálogo: la casilla decide si entra al PDF y el renglón lo abre en la galería. */
+export default function SignList({ signs, photos, excluded, onToggle, onOpen }: SignListProps) {
   return (
     <ul className="space-y-1">
       {signs.map((s) => {
         const photo = s.photo === null ? undefined : photos.get(s.photo);
         const failed = photo?.src === null;
         return (
-          <li key={s.id} className={`flex items-center gap-2 rounded-md border px-2 ${s.id === activeId ? 'border-amber-500 bg-slate-900' : 'border-slate-800'}`}>
+          <li key={s.id} className="flex items-center gap-2 rounded-md border border-slate-800 px-2">
             <input
               type="checkbox"
               checked={!excluded.has(s.id)}
