@@ -33,8 +33,9 @@ App.tsx  ── guarda las carpetas conocidas (localStorage) y, según haya una 
 ```
 
 - **Datos**: `lib/google.ts` (peticiones e inicio de sesión) → `lib/source.ts` (lee la carpeta) →
-  `lib/catalog.ts` (filas a letreros, con avisos). `lib/createCatalog.ts` arma
+  `lib/catalog.ts` (filas a letreros, con avisos; `printList` decide las copias por ubicación). `lib/createCatalog.ts` arma
   una carpeta nueva y `lib/demo.ts` es el catálogo de ejemplo.
+- **Cantidades**: `lib/units.ts` reconoce la porción («1/4 kg») y pone el texto elegido en los ajustes.
 - **Fotos**: `lib/photos.ts` las carga de 4 en 4 y las reduce a JPEG.
 - **Medidas**: `lib/dimensions.ts`; `layoutSheets` reparte los letreros en hojas.
 - **Exportación**: `Workspace` monta los letreros en `.export-area` solo mientras exporta;
@@ -43,8 +44,9 @@ App.tsx  ── guarda las carpetas conocidas (localStorage) y, según haya una 
 
 ### Recetas
 
-- **Nueva columna**: `COLUMNS` y `EXAMPLE` en `createCatalog.ts` → `Sign` en `types.ts` → `parseCatalog` → `demo.ts` →
+- **Nueva columna**: `PRODUCTS`, `SIGNS` y sus fórmulas en `createCatalog.ts` → `Sign` en `types.ts` → `parseCatalog` → `demo.ts` →
   tabla de `docs/conexion-google.md`.
+- **Nueva porción**: `PACKS` en `createCatalog.ts` → `Pack` en `types.ts` → `PACK_INFO` en `units.ts` → `DEFAULT_SETTINGS`.
 - **Nuevo ajuste**: tipo en `types.ts` → valor en `DEFAULT_SETTINGS` → validación en
   `normalizeSettings` → control en `ControlPanel` → uso en `Sheet` o `SignFace`.
 - **Nueva fuente**: importarla en `main.tsx` desde Fontsource y agregarla a la espera de fuentes; si no,

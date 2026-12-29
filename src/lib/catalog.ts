@@ -1,6 +1,6 @@
 import type { Catalog, Price, RowIssue, Sign, SignSize } from './types';
 
-const LIMITS = { name: 80, description: 120, unit: 30, rows: 1000 };
+const LIMITS = { name: 80, description: 120, unit: 30, location: 40, rows: 1000 };
 
 /** Minúsculas, sin acentos ni espacios a los lados: para comparar lo que se escribe a mano. */
 export const fold = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase();
@@ -33,7 +33,11 @@ const stem = (file: string): string => fold(file).replace(/\.[a-z]+$/, '');
  * Convierte la hoja de cálculo (la primera fila son los encabezados) en letreros.
  * Las filas con errores se informan y no detienen a las demás.
  */
-export function parseCatalog(rows: readonly (readonly unknown[])[], photoVersions: ReadonlyMap<string, number>): Catalog {
+export function parseCatalog(
+  rows: readonly (readonly unknown[])[],
+  photoVersions: ReadonlyMap<string, number>,
+  locationNames: readonly unknown[] = [],
+): Catalog {
   const headers = (rows[0] ?? []).map((h) => fold(toText(h)));
   const missing = ['nombre', 'precio', 'tipo'].filter((h) => !headers.includes(h));
   if (missing.length) throw new Error(`Falta en la hoja de cálculo: ${missing.map((h) => `«${h}»`).join(', ')}. Los encabezados van en la fila 1.`);
@@ -41,6 +45,16 @@ export function parseCatalog(rows: readonly (readonly unknown[])[], photoVersion
   const files = [...photoVersions.keys()];
   const findPhoto = (wanted: string): string | null =>
     files.find((f) => fold(f) === fold(wanted)) ?? files.find((f) => stem(f) === fold(wanted)) ?? null;
+
+  // Por su forma simplificada: «botanas» y «Botanas» son la misma ubicación
+  const known = new Map<string, string>();
+  const findLocation = (v: unknown): string | null => {
+    const name = toText(v, LIMITS.location);
+    if (!name) return null;
+    if (!known.has(fold(name))) known.set(fold(name), name);
+    return known.get(fold(name)) ?? null;
+  };
+  locationNames.forEach(findLocation);
 
   const signs: Sign[] = [];
   const issues: RowIssue[] = [];
@@ -57,7 +71,10 @@ export function parseCatalog(rows: readonly (readonly unknown[])[], photoVersion
     if (!hasContent || INACTIVE.includes(fold(toText(get('activo'))))) return;
 
     const name = toText(get('nombre'), LIMITS.name);
-    if (!name) return skip('Falta el nombre.');
+    if (!name) {
+      const product = toText(get('producto'));
+      return skip(product ? `«${product}» no está en la pestaña «Productos».` : 'Falta el nombre.');
+    }
     const size = SIZES[fold(toText(get('tipo')))];
     if (!size) return skip(`${name}: el tipo debe ser «mediano» o «pequeño».`);
     const main = parsePrice(get('precio'));
@@ -77,12 +94,24 @@ export function parseCatalog(rows: readonly (readonly unknown[])[], photoVersion
     if (!wanted) warn(`${name}: no tiene foto.`);
     else if (!photo) warn(`${name}: no se encontró la foto «${wanted}».`);
 
+    const locations = ['ubicacion', 'ubicacion2', 'ubicacion3'].map((h) => findLocation(get(h))).filter((l) => l !== null);
+
     const key = [name, description, size, prices[0].unit].map(fold).join('|');
     const repeated = seen.get(key) ?? 0;
     seen.set(key, repeated + 1);
-    signs.push({ id: repeated ? `${key}|${repeated}` : key, name, description, prices, size, photo });
+    signs.push({ id: repeated ? `${key}|${repeated}` : key, name, description, prices, size, photo, locations: [...new Set(locations)] });
   });
   if (rows.length - 1 > LIMITS.rows) issues.push({ row: LIMITS.rows + 2, message: `Solo se leen las primeras ${LIMITS.rows} filas.`, skipped: true });
 
-  return { signs, issues, photoVersions };
+  const locations = [...known.values()].filter((l) => signs.some((s) => s.locations.includes(l)));
+  return { signs, issues, photoVersions, locations };
+}
+
+/**
+ * Letreros por imprimir. Con una ubicación, solo los suyos; con todas, en el orden de las ubicaciones y
+ * con una copia para cada lugar donde va el producto. Al final, los que no tienen ubicación.
+ */
+export function printList(signs: readonly Sign[], locations: readonly string[], only: string): readonly Sign[] {
+  const at = (location: string) => signs.filter((s) => s.locations.includes(location));
+  return only ? at(only) : [...locations.flatMap(at), ...signs.filter((s) => !s.locations.length)];
 }

@@ -1,10 +1,11 @@
 import { Download, Image, LogOut, RefreshCw, Search } from 'lucide-react';
 import SignList from './SignList';
-import { ColorField, FieldLabel, Section, Segmented, Toggle } from './ui';
+import { ColorField, FieldLabel, Section, Segmented, Select, Toggle } from './ui';
 import { fold } from '../lib/catalog';
 import { DEFAULT_SETTINGS } from '../lib/defaults';
 import { EXPORT_DPI_OPTIONS } from '../lib/dimensions';
 import type { PhotoMap } from '../lib/photos';
+import { PACK_INFO } from '../lib/units';
 import type { Catalog, Settings, Sign, SignSize } from '../lib/types';
 
 export type SizeFilter = SignSize | 'todos';
@@ -12,6 +13,8 @@ export type SizeFilter = SignSize | 'todos';
 export interface Filter {
   text: string;
   size: SizeFilter;
+  /** Vacía = todas. A diferencia de los otros filtros, también decide qué entra al PDF. */
+  location: string;
 }
 
 interface ControlPanelProps {
@@ -28,7 +31,10 @@ interface ControlPanelProps {
   message: string;
   /** Fotos de los letreros elegidos que siguen cargando. */
   pendingPhotos: number;
+  /** Letreros que salen en el PDF, con las copias por ubicación. */
   selectedCount: number;
+  /** Cuántos de ellos son copias de un producto que va en varias ubicaciones. */
+  copies: number;
   onSettings: (s: Settings) => void;
   onFilter: (f: Filter) => void;
   onExcluded: (ids: ReadonlySet<string>) => void;
@@ -45,11 +51,14 @@ const linkCls = 'py-1 text-xs text-slate-400 underline hover:text-slate-200';
 const downloadCls = 'flex flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-semibold disabled:opacity-50';
 
 export default function ControlPanel(props: ControlPanelProps) {
-  const { catalog, photos, settings, filter, excluded, active, demo, loading, progress, message, pendingPhotos, selectedCount } = props;
+  const { catalog, photos, settings, filter, excluded, active, demo, loading, progress, message, pendingPhotos, selectedCount, copies } = props;
   const set = (patch: Partial<Settings>) => props.onSettings({ ...settings, ...patch });
   const text = fold(filter.text);
   const visible = (catalog?.signs ?? []).filter(
-    (s) => (filter.size === 'todos' || s.size === filter.size) && fold(`${s.name} ${s.description}`).includes(text),
+    (s) =>
+      (!filter.location || s.locations.includes(filter.location)) &&
+      (filter.size === 'todos' || s.size === filter.size) &&
+      fold(`${s.name} ${s.description}`).includes(text),
   );
 
   /** Marca o desmarca solo lo que se ve con el filtro actual. */
@@ -98,8 +107,19 @@ export default function ControlPanel(props: ControlPanelProps) {
             value={filter.size}
             onChange={(size) => props.onFilter({ ...filter, size })}
           />
+          {catalog && catalog.locations.length > 0 && (
+            <Select
+              label="Ubicación"
+              options={[{ value: '', label: 'Todas' }, ...catalog.locations.map((l) => ({ value: l, label: l }))]}
+              value={filter.location}
+              onChange={(location) => props.onFilter({ ...filter, location })}
+            />
+          )}
           <div className="flex items-center gap-3">
-            <span className="flex-1 text-xs text-slate-400">{selectedCount} para el PDF</span>
+            <span className="flex-1 text-xs text-slate-400">
+              {selectedCount} para el PDF
+              {copies > 0 && ` (${copies === 1 ? '1 repetido' : `${copies} repetidos`} por ubicación)`}
+            </span>
             <button type="button" className={linkCls} onClick={() => setVisible(true)}>
               Marcar
             </button>
@@ -140,6 +160,17 @@ export default function ControlPanel(props: ControlPanelProps) {
           <Toggle label="Logo" checked={settings.showLogo} def={D.showLogo} onChange={(showLogo) => set({ showLogo })} />
           <Toggle label="Guías de doblez y corte" checked={settings.guides} def={D.guides} onChange={(guides) => set({ guides })} />
           <ColorField label="Fondo sin foto" value={settings.background} def={D.background} onChange={(background) => set({ background })} />
+          <FieldLabel>Cómo se escriben las cantidades</FieldLabel>
+          {PACK_INFO.map(({ id, label, options }) => (
+            <Select
+              key={id}
+              label={label}
+              options={options.map((o) => ({ value: o, label: o }))}
+              value={settings.units[id]}
+              def={D.units[id]}
+              onChange={(text) => set({ units: { ...settings.units, [id]: text } })}
+            />
+          ))}
           <FieldLabel>Calidad</FieldLabel>
           <Segmented
             options={EXPORT_DPI_OPTIONS.map((value) => ({ value, label: `${value} DPI` }))}

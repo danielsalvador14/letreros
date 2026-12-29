@@ -38,8 +38,8 @@ interface SheetProps {
 export default function Sheet({ signs, settings, photoOf }: SheetProps) {
   return (
     <div className="sheet relative flex overflow-hidden bg-white" style={{ width: cm(SHEET.w), height: cm(SHEET.h) }}>
-      {signs.map((s) => (
-        <Piece key={s.id} sign={s} settings={settings} photo={photoOf(s)} />
+      {signs.map((s, i) => (
+        <Piece key={i} sign={s} settings={settings} photo={photoOf(s)} />
       ))}
       {settings.guides && signs[0]?.size === 'pequeno' && (
         <div className="absolute inset-y-0 left-1/2" style={{ width: '0.02cm', background: GUIDE, ['--dir' as string]: 'to bottom' }} />

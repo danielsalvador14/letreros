@@ -20,11 +20,13 @@ export const DEMO_PHOTOS: Record<string, string> = {
   'chocolate.jpg': drawPhoto('#2b1408', ['#5b2c12', '#6f3818', '#43200d'], 54, 54),
 };
 
+export const DEMO_LOCATIONS: readonly string[] = ['Botanas', 'Caja 1', 'Anaquel'];
+
 export const DEMO_ROWS: readonly (readonly (string | number)[])[] = [
-  ['activo', 'nombre', 'descripcion', 'precio', 'cantidad', 'tipo', 'foto', 'precio2', 'cantidad2', 'precio3', 'cantidad3'],
-  ['sí', 'Cacahuate Japonés', 'Hot Nuts Habanero', 45, '250 g', 'mediano', 'cacahuate-japones', 20, '100 g', 160, '1 kg'],
-  ['sí', 'Pistache Tostado', 'Con sal de mar', 139.5, '250 g', 'mediano', 'pistache', '', '', '', ''],
-  ['sí', 'Gomitas Surtidas', 'Sabores frutales', 18, '100 g', 'pequeño', 'gomitas', 40, '250 g', '', ''],
-  ['sí', 'Chocolate Amargo', '70 % cacao', 32, 'pieza', 'pequeño', 'chocolate', '', '', '', ''],
-  ['sí', 'Mazapán', 'Paquete familiar', 85, 'paquete', 'pequeño', '', '', '', '', ''],
+  ['activo', 'nombre', 'descripcion', 'precio', 'cantidad', 'tipo', 'foto', 'precio2', 'cantidad2', 'ubicacion', 'ubicacion2'],
+  ['sí', 'Cacahuate Japonés', 'Hot Nuts Habanero', 45, '1/4 kg', 'mediano', 'cacahuate-japones', 20, '100 g', 'Botanas', ''],
+  ['sí', 'Pistache Tostado', 'Con sal de mar', 139.5, '1/4 kg', 'mediano', 'pistache', '', '', 'Botanas', ''],
+  ['sí', 'Gomitas Surtidas', 'Sabores frutales', 18, '100 g', 'pequeño', 'gomitas', 40, '1/4 kg', 'Botanas', 'Caja 1'],
+  ['sí', 'Chocolate Amargo', '70 % cacao', 32, 'pieza', 'pequeño', 'chocolate', '', '', 'Caja 1', ''],
+  ['sí', 'Mazapán', 'Paquete familiar', 85, 'paquete', 'pequeño', '', '', '', 'Anaquel', ''],
 ];
