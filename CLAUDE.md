@@ -25,7 +25,7 @@ App.tsx  ── guarda las carpetas conocidas (localStorage) y, según haya una 
   ├─ Login.tsx      abre una carpeta por su enlace o el catálogo de ejemplo
   │    └─ CreateCatalog  inicia sesión con Google y crea la carpeta
   └─ Workspace.tsx  estado: catálogo, settings, selección y exportación
-       ├─ ControlPanel.tsx  buscador, filtro, avisos de la hoja, ajustes y descargas
+       ├─ ControlPanel.tsx  secciones Productos, Letrero y Papel, y descargas
        │    └─ SignList       lista con casillas
        ├─ PanelResizer.tsx  (divisor; no se monta en celular)
        └─ Preview.tsx       escala la hoja o el letrero a la pantalla
