@@ -1,57 +1,214 @@
-# Letreros
+<div align="center">
 
-Generador de letreros de precios para imprimir.
+<a href="https://danielsalvador14.github.io/letreros/"><img src="docs/media/portada.webp" alt="Letreros: letreros de precios de dos caras, listos para imprimir y doblar" width="100%"></a>
 
-[Abrir la aplicación](https://danielsalvador14.github.io/letreros/)
+<p>
+  <a href="https://react.dev"><img alt="React 19" src="https://img.shields.io/badge/React-19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB"></a>
+  <a href="https://www.typescriptlang.org"><img alt="TypeScript 7" src="https://img.shields.io/badge/TypeScript-7-3178C6?style=for-the-badge&logo=typescript&logoColor=white"></a>
+  <a href="https://vite.dev"><img alt="Vite 8" src="https://img.shields.io/badge/Vite-8-646CFF?style=for-the-badge&logo=vite&logoColor=white"></a>
+  <a href="https://tailwindcss.com"><img alt="Tailwind CSS 4" src="https://img.shields.io/badge/Tailwind%20CSS-4-0F172A?style=for-the-badge&logo=tailwindcss&logoColor=38BDF8"></a>
+  <a href="docs/conexion-google.md"><img alt="Google Drive" src="https://img.shields.io/badge/Google%20Drive-4285F4?style=for-the-badge&logo=googledrive&logoColor=white"></a>
+  <a href="https://lucide.dev"><img alt="Lucide" src="https://img.shields.io/badge/Lucide-F56565?style=for-the-badge&logo=lucide&logoColor=white"></a>
+  <a href="https://fontsource.org"><img alt="Fontsource" src="https://img.shields.io/badge/Fontsource-1F2937?style=for-the-badge&logo=googlefonts&logoColor=white"></a>
+  <a href="https://danielsalvador14.github.io/letreros/"><img alt="GitHub Pages" src="https://img.shields.io/badge/GitHub%20Pages-222222?style=for-the-badge&logo=githubpages&logoColor=white"></a>
+</p>
 
-Lee los productos de una carpeta de Google Drive, con una hoja de cálculo y fotos, y genera letreros dobles: se imprimen en
-hoja carta u oficio, se doblan a la mitad y muestran lo mismo por ambos lados.
+[![Publicación](https://github.com/danielsalvador14/letreros/actions/workflows/deploy.yml/badge.svg)](https://github.com/danielsalvador14/letreros/actions/workflows/deploy.yml)
+
+### [Abrir la aplicación →](https://danielsalvador14.github.io/letreros/)
+
+Los precios viven en tu Google Drive. Para probarla no necesitas cuenta: abre el catálogo de ejemplo.
+
+</div>
+
+## Así funciona
+
+Escribe tus productos en una hoja de cálculo de Google y pega el enlace de la carpeta. La app arma un
+letrero por fila y los acomoda en hojas listas para imprimir.
+
+<img src="docs/media/demo.gif" alt="Se recorren las hojas del catálogo de ejemplo, se abre un producto y se pasa a los siguientes en la galería" width="100%">
+
+## Lo que puedes hacer
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### El letrero a tu gusto
+
+Ocho fuentes, velo oscuro o claro y la cantidad como la dicen tus clientes: «250 g», «1/4 kg» o «cuarto».
+
+<img src="docs/media/letrero.gif" alt="Se cambian el velo de la foto, las fuentes del título y del precio, y el texto de la cantidad">
+
+</td>
+<td width="50%" valign="top">
+
+### Una copia por ubicación
+
+Si un producto va en varios lugares de la tienda, sale una copia para cada uno. También puedes imprimir solo una ubicación.
+
+<img src="docs/media/ubicaciones.gif" alt="Al elegir una ubicación, la lista y las hojas muestran solo sus letreros">
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### Carta u oficio
+
+Elige la hoja, el margen y la separación. Los letreros cambian de tamaño y el texto se ajusta solo para caber.
+
+<img src="docs/media/papel.gif" alt="Se cambia la hoja de carta a oficio y se aumentan la separación y el margen">
+
+</td>
+<td width="50%" valign="top">
+
+### Precios siempre al día
+
+Cambia un precio en la hoja de cálculo y pulsa **Actualizar**. Si una fila tiene un error, la app te dice cuál es y sigue con las demás.
+
+La hoja que crea la app calcula sola los precios de 250, 125, 100 y 50 g a partir del kilo, y marca en rojo los que escribas a mano por debajo de lo proporcional.
+
+</td>
+</tr>
+</table>
 
 ## Uso
 
-1. Pega el enlace de tu carpeta o crea un catálogo nuevo. También puedes abrir el de ejemplo.
-2. Abre un producto para verlo como queda en la tienda y descargarlo en **PNG**, o marca varios y descarga
-   el **PDF** con todas las hojas.
-   Al elegir una **ubicación**, el PDF lleva solo sus letreros; con todas, sale una copia por ubicación.
-3. Imprime al **100 %**, sin ajustar a la página. Corta los pequeños por la línea central y dobla por la
-   horizontal.
+1. **Abre un catálogo.** Pega el enlace de tu carpeta de Drive, crea una nueva o entra al de ejemplo.
+2. **Elige qué imprimir.** Marca los productos y, si quieres, una ubicación. Al abrir un producto lo ves como
+   queda en la tienda.
+3. **Descarga.** El **PDF** lleva todas las hojas; el **PNG**, un solo letrero.
+4. **Imprime al 100 %**, sin ajustar a la página. Después corta y dobla:
 
-| Tipo | Por hoja | Cada cara en carta (21.6 × 27.9 cm) | Cada cara en oficio (21.6 × 34 cm) |
+<img src="docs/media/doblar.webp" alt="Primero se cortan los letreros pequeños por la línea vertical, después se dobla por la línea horizontal y el letrero se lee por los dos lados" width="100%">
+
+La mitad inferior de cada cara queda metida en el producto; por eso el texto va arriba y abajo solo está el logo.
+
+Cómo llenar la hoja de cálculo y conectar Google: [docs/conexion-google.md](docs/conexion-google.md).
+
+## Especificaciones
+
+| Tipo | Por hoja | Cada cara en carta | Cada cara en oficio |
 |---|---|---|---|
-| Mediano | 1 | 21.6 × 14 cm | 21.6 × 17 cm |
-| Pequeño | 2 | 10.8 × 14 cm | 10.8 × 17 cm |
+| **Mediano** | 1 | 21.6 × 14 cm | 21.6 × 17 cm |
+| **Pequeño** | 2 | 10.8 × 14 cm | 10.8 × 17 cm |
 
-El tamaño de hoja, la separación entre los pequeños y el margen se eligen en **Papel**. La separación y el
-margen reducen los letreros; el doblez queda siempre a la mitad de la hoja.
+| Tema | Detalle |
+|---|---|
+| **Hoja** | Carta 21.6 × 27.9 cm (predeterminado) u Oficio México 21.6 × 34 cm |
+| **Margen** | De 0 a 1.5 cm (predeterminado 0). Reduce los letreros; el doblez sigue a la mitad de la hoja |
+| **Separación** | De 0 a 3 cm entre los dos pequeños (predeterminado 0) |
+| **Letrero** | Nombre, descripción, hasta 3 precios con su cantidad, foto de fondo y logo |
+| **Catálogo** | Hasta 1000 filas y 3 ubicaciones por producto |
+| **Fotos** | JPG, PNG o WebP de hasta 25 MB |
+| **Exportación** | PDF y PNG a 360 o 720 DPI. Carta a 360 DPI: 3060 × 3960 px |
+| **Guardado** | Los ajustes y los enlaces de tus carpetas se guardan solo en tu navegador |
 
-Cada letrero lleva nombre, descripción, precio con su cantidad, hasta dos precios más, foto de fondo y
-logo. En cada cara, el texto va en la mitad superior; la inferior se mete en el producto y solo lleva el
-logo. En **Letrero** se eligen las fuentes y cómo se escribe cada porción: «250 g», «1/4 kg» o «cuarto». Los precios se cambian en la hoja de cálculo; en la app basta con pulsar **Actualizar**.
+> [!IMPORTANT]
+> Quien tenga el enlace de la carpeta puede verla completa. No guardes ahí costos, proveedores ni datos
+> privados. Más en [Seguridad](docs/conexion-google.md#seguridad).
 
-La carpeta y la configuración de Google se explican en
-[docs/conexion-google.md](docs/conexion-google.md). El repositorio no contiene enlaces ni precios.
+<details>
+<summary><b>Todas las funciones en detalle</b></summary>
+
+<br>
+
+- **Catálogos**: la app recuerda las carpetas que abriste y vuelve a la última. El bote de basura la olvida en ese navegador, sin borrar nada en Drive.
+- **Crear un catálogo**: arma en tu Drive la carpeta con la hoja de cálculo, sus listas y fórmulas, y la subcarpeta de fotos. La app solo puede tocar los archivos que ella misma crea.
+- **Lista de productos**: se busca por nombre o descripción, sin importar los acentos, y se filtra por tipo y ubicación. Un producto nuevo entra al PDF sin tener que marcarlo.
+- **Filtros y PDF**: la ubicación decide qué se imprime. La búsqueda y el tipo solo cambian lo que ves en la lista.
+- **Copias**: con todas las ubicaciones, el PDF sigue el orden de la pestaña «Ubicaciones» y deja al final los productos que no tienen. Primero salen los medianos y luego los pequeños.
+- **Galería**: muestra una sola cara, como se ve en la tienda. Se avanza con ← y →, y ahí se descarga el PNG con las dos caras.
+- **Texto que cabe**: los nombres y precios largos se reducen solos. El precio lleva los centavos arriba y la cantidad debajo.
+- **Fuentes**: se eligen por separado para título, subtítulo, precio y cantidad.
+- **Sin foto**: el letrero usa un color de fondo que puedes elegir.
+- **Guías**: líneas tenues de doblez y corte, que se pueden quitar.
+- **Volver atrás**: el botón ↺ aparece cuando cambias un ajuste y lo devuelve a su valor inicial.
+- **Celular**: el panel pasa abajo y la vista previa queda arriba.
+
+</details>
 
 ## Desarrollo
 
 ```bash
 git clone --recurse-submodules https://github.com/danielsalvador14/letreros.git
+cd letreros
 npm install
-npm run dev      # http://localhost:5173
-npm run build    # chequeo de tipos + versión de producción en dist/
+npm run dev      # abre http://localhost:5173
+npm run build    # chequeo de tipos (tsc) + versión de producción en dist/
+npm run preview  # prueba la versión de producción
 ```
 
-Cada cambio integrado a `main` se publica solo en GitHub Pages.
+El catálogo de ejemplo funciona sin configurar nada. Para abrir carpetas de Drive hacen falta dos valores en
+`.env.local`; se explican en [Configurar Google Cloud](docs/conexion-google.md#configurar-google-cloud-una-sola-vez).
+
+Cada cambio integrado a `main` se compila y publica solo en
+[GitHub Pages](https://danielsalvador14.github.io/letreros/) (`.github/workflows/deploy.yml`).
 
 ## Estructura
 
+| Documento | Para qué sirve |
+|---|---|
+| [docs/conexion-google.md](docs/conexion-google.md) | Llenar la hoja de cálculo, configurar Google Cloud y seguridad |
+| [docs/arquitectura.md](docs/arquitectura.md) | Cómo funciona la app por dentro y qué cuidar al cambiarla |
+| [docs/conventions.md](docs/conventions.md) | Reglas propias del proyecto |
+| [CLAUDE.md](CLAUDE.md) | Mapa del código: qué archivo tocar para cada cambio |
+
+<details>
+<summary><b>Ver archivo por archivo</b></summary>
+
 ```
 .core-ai/                  reglas compartidas (submódulo)
-docs/conexion-google.md    carpeta de Drive, configuración y notas de seguridad
-docs/conventions.md        reglas propias del proyecto
+docs/                      documentos de la tabla anterior
+  media/                   portada, GIF e imágenes de este README
+public/
+  favicon.svg              ícono de la pestaña del navegador
+vite.config.ts             compilación y política de seguridad de la versión publicada
 src/
-  App.tsx                  pantalla inicial o catálogo
-  components/              panel, vista previa, letrero y controles reutilizables (ui.tsx)
-  lib/                     conexión, lectura del catálogo, medidas y exportación
+  main.tsx                 importa las fuentes y arranca la app
+  App.tsx                  pantalla inicial o catálogo; recuerda las carpetas
+  index.css                estilos globales y área de exportación
+  assets/logo.svg          logo de los letreros
+  components/
+    Login.tsx              pantalla inicial: abrir por enlace, recientes o ejemplo
+    CreateCatalog.tsx      crear un catálogo en Drive
+    Workspace.tsx          catálogo abierto: estado, selección y exportación
+    ControlPanel.tsx       panel: Productos, Letrero, Papel y descarga del PDF
+    SignList.tsx           lista de productos con casillas
+    PanelResizer.tsx       divisor arrastrable para el ancho del panel
+    Preview.tsx            vista de impresión, hoja por hoja
+    Gallery.tsx            un letrero en grande y descarga del PNG
+    Scaled.tsx             reduce algo de tamaño real para que quepa en pantalla
+    Sheet.tsx              hoja y letrero sin doblar, a tamaño real en cm
+    SignFace.tsx           una cara del letrero
+    PriceTag.tsx           un precio: signo, pesos, centavos y cantidad
+    FitBox.tsx             reduce el texto hasta que cabe
+    ui.tsx                 controles reutilizables
+  lib/
+    types.ts               tipos del dominio
+    google.ts              peticiones a Google e inicio de sesión
+    source.ts              lee la carpeta: hoja de cálculo, ubicaciones y fotos
+    createCatalog.ts       crea la carpeta y la hoja con sus fórmulas
+    demo.ts                catálogo de ejemplo
+    catalog.ts             filas a letreros, avisos, precios y copias por ubicación
+    units.ts               texto de las cantidades
+    photos.ts              carga y reduce las fotos
+    dimensions.ts          medidas, límites, DPI y reparto en hojas
+    fonts.ts               fuentes disponibles y sus medidas
+    logo.ts                logo pintado del color del texto
+    svg.ts                 limpieza y recoloreado de SVG
+    defaults.ts            valores de fábrica
+    config.ts              valida los ajustes guardados
+    storage.ts             lectura y escritura en localStorage
+    exportPng.ts           PNG con sus DPI guardados en el archivo
+    exportPdf.ts           captura las hojas una por una
+    pdf.ts                 arma el archivo PDF
+    download.ts            descarga y nombre de los archivos
 ```
 
-Para contribuir, sigue las reglas de `.core-ai/reglas/` y [docs/conventions.md](docs/conventions.md).
+</details>
+
+Para contribuir, sigue las [reglas compartidas](https://github.com/danielsalvador14/core-ai/tree/main/reglas) y las
+[propias del proyecto](docs/conventions.md). Si clonaste sin `--recurse-submodules`, descárgalas con
+`git submodule update --init` (la app compila sin ellas).
