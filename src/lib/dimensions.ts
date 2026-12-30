@@ -29,20 +29,29 @@ export const MAX_SEPARATION = 2;
 export const MIN_POUCH: Size = { w: 20, h: 26 };
 export const MAX_POUCH: Size = { w: 25, h: 32 };
 
-export type PageLayout = Pick<Settings, 'paper' | 'separation' | 'pouch'>;
+export type PageLayout = Pick<Settings, 'paper' | 'separation' | 'pouch' | 'orientation'>;
 
 /** Orilla de cada cara sin texto ni logo: muchas impresoras no imprimen hasta el borde. */
 export const SAFE_MARGIN = 0.8;
 
-export const SIZE_LABELS: Record<SignSize, string> = { mediano: 'Mediano', pequeno: 'Pequeño' };
+export const SIZE_LABELS: Record<SignSize, string> = { grande: 'Grande', mediano: 'Mediano', pequeno: 'Pequeño' };
 
-/** Letreros de cada tipo que caben en una hoja, uno junto al otro. Ya doblados, ocupan un renglón de la mica. */
-export const PER_SHEET: Record<SignSize, number> = { mediano: 1, pequeno: 2 };
+/** Letreros de cada tipo que caben en una hoja, uno junto al otro. Ya doblados, ocupan un renglón de la mica; el grande la ocupa completa. */
+export const PER_SHEET: Record<SignSize, number> = { grande: 1, mediano: 1, pequeno: 2 };
 /** Renglones de letreros doblados en una mica: cada uno sale de una hoja. */
 export const SHEETS_PER_POUCH = 2;
 
-/** Una cara ya doblada: lo que deja libre la separación en la mica, sin pasar de lo que cabe en la hoja. */
-export function faceSize(size: SignSize, { paper, separation, pouch }: PageLayout): Size {
+/** Letrero acostado: en la hoja y en la mica va de lado. */
+export const isTurned = (size: SignSize, { orientation }: Pick<Settings, 'orientation'>): boolean => size === 'grande' && orientation === 'horizontal';
+
+/** Una cara, al derecho y ya doblada: lo que deja libre la separación en la mica, sin pasar de lo que cabe en la hoja. */
+export function faceSize(size: SignSize, layout: PageLayout): Size {
+  const { paper, separation, pouch } = layout;
+  if (size === 'grande') {
+    const w = Math.min(PAPERS[paper].w, pouch.w - 2 * separation);
+    const h = Math.min(PAPERS[paper].h, pouch.h - 2 * separation);
+    return isTurned(size, layout) ? { w: h, h: w } : { w, h };
+  }
   const n = PER_SHEET[size];
   return {
     w: Math.min(PAPERS[paper].w, pouch.w - separation * (n + 1)) / n,
@@ -50,28 +59,32 @@ export function faceSize(size: SignSize, { paper, separation, pouch }: PageLayou
   };
 }
 
-/** Pieza sin doblar: las dos caras, una sobre otra. */
+/** Pieza sin doblar, al derecho: las dos caras, una sobre otra. El grande no se dobla y lleva una sola. */
 export function pieceSize(size: SignSize, layout: PageLayout): Size {
   const { w, h } = faceSize(size, layout);
-  return { w, h: h * 2 };
+  return { w, h: size === 'grande' ? h : h * 2 };
 }
 
 export const toExportPx = ({ w, h }: Size, dpi: ExportDpi): Size => ({ w: Math.round((w / 2.54) * dpi), h: Math.round((h / 2.54) * dpi) });
 
-/** Reparte los letreros en hojas de un solo tipo: primero los medianos y luego los pequeños, de dos en dos. */
+/** Reparte los letreros en hojas de un solo tipo: primero los grandes, luego los medianos y al final los pequeños, de dos en dos. */
 export function layoutSheets(signs: readonly Sign[]): Sign[][] {
-  return (['mediano', 'pequeno'] as const).flatMap((size) => {
+  return (['grande', 'mediano', 'pequeno'] as const).flatMap((size) => {
     const group = signs.filter((s) => s.size === size);
     const n = PER_SHEET[size];
     return Array.from({ length: Math.ceil(group.length / n) }, (_, i) => group.slice(i * n, (i + 1) * n));
   });
 }
 
-/** Junta las hojas de cada mica. Como los medianos van primero, el que sobra comparte mica con dos pequeños. */
+export const isLargeSheet = (sheet: readonly Sign[]): boolean => sheet[0]?.size === 'grande';
+
+/** Junta las hojas de cada mica. Cada grande lleva la suya. Como los medianos van primero, el que sobra comparte mica con dos pequeños. */
 export function layoutPouches(sheets: readonly Sign[][]): Sign[][][] {
-  return Array.from({ length: Math.ceil(sheets.length / SHEETS_PER_POUCH) }, (_, i) =>
-    sheets.slice(i * SHEETS_PER_POUCH, (i + 1) * SHEETS_PER_POUCH),
-  );
+  const folded = sheets.filter((s) => !isLargeSheet(s));
+  return [
+    ...sheets.filter(isLargeSheet).map((s) => [s]),
+    ...Array.from({ length: Math.ceil(folded.length / SHEETS_PER_POUCH) }, (_, i) => folded.slice(i * SHEETS_PER_POUCH, (i + 1) * SHEETS_PER_POUCH)),
+  ];
 }
 
 /** Qué cabe en los cuartos de mica que quedan libres. */
@@ -83,6 +96,6 @@ const FREE_SPACE: Record<number, string> = {
 
 /** Aviso del espacio sin usar; null si las micas quedan llenas. Solo la última puede quedar incompleta. */
 export function freeSpace(sheets: readonly Sign[][]): string | null {
-  const quarters = sheets.flat().reduce((sum, s) => sum + 2 / PER_SHEET[s.size], 0);
+  const quarters = sheets.filter((s) => !isLargeSheet(s)).flat().reduce((sum, s) => sum + 2 / PER_SHEET[s.size], 0);
   return FREE_SPACE[(4 - (quarters % 4)) % 4] ?? null;
 }

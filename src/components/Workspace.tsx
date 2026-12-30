@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import ControlPanel, { type SectionId } from './ControlPanel';
-import FreeSpaceDialog from './FreeSpaceDialog';
+import DownloadDialog, { type LargeCopies } from './DownloadDialog';
 import Gallery from './Gallery';
 import PanelResizer from './PanelResizer';
 import Pouch from './Pouch';
@@ -11,7 +11,7 @@ import Sheet, { Piece } from './Sheet';
 import { printList } from '../lib/catalog';
 import { normalizeSettings } from '../lib/config';
 import { DEFAULT_SETTINGS } from '../lib/defaults';
-import { freeSpace, layoutPouches, layoutSheets, paperLabel, PAPERS, pieceSize, SHEETS_PER_POUCH, toExportPx } from '../lib/dimensions';
+import { freeSpace, isLargeSheet, isTurned, layoutPouches, layoutSheets, paperLabel, PAPERS, pieceSize, toExportPx } from '../lib/dimensions';
 import { slug } from '../lib/download';
 import { exportSheetsPdf } from '../lib/exportPdf';
 import { exportSheetPng } from '../lib/exportPng';
@@ -61,7 +61,7 @@ export default function Workspace({ source, onExit }: WorkspaceProps) {
   const [page, setPage] = useState(0);
   const [view, setView] = useState<View>('impresion');
   const [section, setSection] = useState<SectionId>('productos');
-  /** Se avisó que sobra espacio en la última mica y falta decidir si se descarga así. */
+  /** Falta decidir las copias de los grandes o si se descarga con espacio libre. */
   const [confirming, setConfirming] = useState(false);
   const [exporting, setExporting] = useState<'png' | 'pdf' | null>(null);
   const [progress, setProgress] = useState('');
@@ -117,13 +117,17 @@ export default function Workspace({ source, onExit }: WorkspaceProps) {
   const sheets = useMemo(() => layoutSheets(selected), [selected]);
   const pouches = useMemo(() => layoutPouches(sheets), [sheets]);
   const free = freeSpace(sheets);
+  const largeCount = sheets.filter(isLargeSheet).length;
   const active = signs.find((s) => s.id === gallery?.id) ?? null;
   const current = Math.min(page, Math.max(0, sheets.length - 1));
   const laminated = view === 'enmicado';
-  const perView = laminated ? SHEETS_PER_POUCH : 1;
   /** Mica u hoja a la vista, contando desde 0. */
-  const shown = Math.floor(current / perView);
+  const shown = laminated ? Math.max(0, pouches.findIndex((p) => p.includes(sheets[current]))) : current;
   const total = laminated ? pouches.length : sheets.length;
+  /** Muestra otra mica, en su primera hoja, u otra hoja. */
+  const show = (index: number) => setPage(laminated ? sheets.indexOf(pouches[index][0]) : index);
+  const { w: pouchW, h: pouchH } = settings.pouch;
+  const pouchSize = pouches[shown]?.some(isLargeSheet) && isTurned('grande', settings) ? { w: pouchH, h: pouchW } : settings.pouch;
   const viewLabel = laminated
     ? `Mica ${shown + 1} de ${total} · ${settings.pouch.w} × ${settings.pouch.h} cm`
     : `Hoja ${shown + 1} de ${total} · ${paperLabel(settings.paper)}`;
@@ -167,20 +171,24 @@ export default function Workspace({ source, onExit }: WorkspaceProps) {
     }
   };
 
-  const onPdf = () =>
+  const onPdf = (copies: LargeCopies = 2) =>
     runExport('pdf', async (nodes) => {
       await exportSheetsPdf(nodes, {
         dpi: settings.exportDpi,
         sheet: PAPERS[settings.paper],
         filename: `letreros-${today()}.pdf`,
+        copiesOf: (i) => (isLargeSheet(sheets[i]) ? copies : 1),
         onProgress: (n) => setProgress(`Generando hoja ${n} de ${nodes.length}…`),
       });
-      return `✔ PDF descargado: ${nodes.length === 1 ? '1 hoja' : `${nodes.length} hojas`}. Imprímelo en papel ${PAPERS[settings.paper].label.toLowerCase()} al 100 %, sin ajustar a la página.`;
+      const pages = nodes.length + largeCount * (copies - 1);
+      const twice = largeCount && copies === 1 ? ` Imprime dos veces ${largeCount === 1 ? 'la hoja 1' : `las hojas 1 a ${largeCount}`}.` : '';
+      return `✔ PDF descargado: ${pages === 1 ? '1 hoja' : `${pages} hojas`}. Imprímelo en papel ${PAPERS[settings.paper].label.toLowerCase()} al 100 %, sin ajustar a la página.${twice}`;
     });
 
-  /** Vuelve a los productos con la mica incompleta a la vista, para ver cómo se llena. */
+  /** Cierra las preguntas; si sobra espacio, vuelve a los productos con la mica incompleta a la vista, para ver cómo se llena. */
   const onBackToChoose = () => {
     setConfirming(false);
+    if (!free) return;
     setSection('productos');
     setView('enmicado');
     setPage(sheets.length - 1);
@@ -231,18 +239,18 @@ export default function Workspace({ source, onExit }: WorkspaceProps) {
           onRefreshPhoto={source.demo ? undefined : onRefreshPhoto}
           onReload={() => load(true)}
           onClose={onExit}
-          onPdf={() => (free ? setConfirming(true) : void onPdf())}
+          onPdf={() => (free || largeCount ? setConfirming(true) : void onPdf())}
         />
       </aside>
       {isDesktop && <PanelResizer width={panelW} min={PANEL_MIN} max={panelMax} onWidth={setPanelWidth} />}
       <Preview
         view={view}
         onView={setView}
-        size={laminated ? settings.pouch : PAPERS[settings.paper]}
+        size={laminated ? pouchSize : PAPERS[settings.paper]}
         note={laminated && free ? `Aviso: ${free}.` : undefined}
         label={sheets.length ? viewLabel : loading ? 'Cargando…' : 'Sin letreros elegidos'}
-        onPrev={shown > 0 ? () => setPage((shown - 1) * perView) : undefined}
-        onNext={shown < total - 1 ? () => setPage((shown + 1) * perView) : undefined}
+        onPrev={shown > 0 ? () => show(shown - 1) : undefined}
+        onNext={shown < total - 1 ? () => show(shown + 1) : undefined}
       >
         {laminated ? (
           <Pouch sheets={pouches[shown] ?? []} settings={settings} photoOf={photoOf} />
@@ -250,13 +258,14 @@ export default function Workspace({ source, onExit }: WorkspaceProps) {
           <Sheet signs={sheets[current] ?? []} settings={settings} photoOf={photoOf} />
         )}
       </Preview>
-      {confirming && free && (
-        <FreeSpaceDialog
-          text={free}
+      {confirming && (
+        <DownloadDialog
+          free={free}
+          large={largeCount}
           onBack={onBackToChoose}
-          onDownload={() => {
+          onDownload={(copies) => {
             setConfirming(false);
-            void onPdf();
+            void onPdf(copies);
           }}
         />
       )}

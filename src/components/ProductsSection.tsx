@@ -75,6 +75,7 @@ export default function ProductsSection(props: ProductsSectionProps) {
       <Segmented<SizeFilter>
         options={[
           { value: 'todos', label: 'Todos' },
+          { value: 'grande', label: 'Grandes' },
           { value: 'mediano', label: 'Medianos' },
           { value: 'pequeno', label: 'Pequeños' },
         ]}

@@ -83,7 +83,7 @@ export default function Gallery({ signs, sign, settings, photo, loading, busy, s
           <Image size={16} /> Descargar PNG
         </button>
         <p role="status" className="min-h-4 text-center text-xs text-slate-400">
-          {loading ? 'Cargando la foto…' : status || 'El archivo lleva las dos caras, para imprimir y doblar.'}
+          {loading ? 'Cargando la foto…' : status || (sign.size === 'grande' ? 'El archivo lleva una cara: imprímelo dos veces.' : 'El archivo lleva las dos caras, para imprimir y doblar.')}
         </p>
       </footer>
     </dialog>

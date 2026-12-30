@@ -155,7 +155,7 @@ function signRequests(sheetId: number): unknown[] {
   return [
     t.write(0, 'producto', SIGNS, true),
     t.listFrom('producto', from('clave')),
-    t.list('tipo', ['mediano', 'pequeño']),
+    t.list('tipo', ['grande', 'mediano', 'pequeño']),
     ...copied.map((c) => t.formula(c, lookup(c, 'opcion'))),
     t.formula('precio', lookup('principal', price)),
     t.formula('cantidad', lookup('principal', unit)),

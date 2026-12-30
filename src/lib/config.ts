@@ -23,6 +23,7 @@ export function normalizeSettings(raw: unknown): Settings {
     background: typeof s.background === 'string' && /^#[0-9a-f]{6}$/i.test(s.background) ? s.background : D.background,
     units: PACK_INFO.reduce((all, { id, options }) => ({ ...all, [id]: options.find((o) => o === units[id]) ?? D.units[id] }), D.units),
     fonts: FONT_ROLES.reduce((all, { id }) => ({ ...all, [id]: fontsFor(id).find((f) => f === fonts[id]) ?? D.fonts[id] }), D.fonts),
+    orientation: s.orientation === 'vertical' || s.orientation === 'horizontal' ? s.orientation : D.orientation,
     paper: isPaper(s.paper) ? s.paper : D.paper,
     separation: num(s.separation, 0, MAX_SEPARATION, D.separation),
     pouch: {
