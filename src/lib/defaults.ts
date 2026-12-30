@@ -5,6 +5,8 @@ import type { Settings } from './types';
 export const DEFAULT_SETTINGS: Settings = {
   exportDpi: DEFAULT_EXPORT_DPI,
   veil: 'dark',
+  shadeStyle: 'letters',
+  shadeLevel: 'medium',
   showLogo: true,
   guides: true,
   background: '#9a3412',

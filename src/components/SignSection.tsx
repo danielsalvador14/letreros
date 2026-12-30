@@ -12,7 +12,7 @@ interface SignSectionProps {
 
 const D = DEFAULT_SETTINGS;
 
-/** Sección «Letrero»: orientación, velo, logo, fondo, fuentes y texto de las cantidades. */
+/** Sección «Letrero»: orientación, sombra del texto, logo, fondo, fuentes y texto de las cantidades. */
 export default function SignSection({ settings, onChange }: SignSectionProps) {
   return (
     <Section>
@@ -26,16 +26,34 @@ export default function SignSection({ settings, onChange }: SignSectionProps) {
         def={D.orientation}
         onChange={(orientation) => onChange({ orientation })}
       />
-      <FieldLabel value={settings.veil} def={D.veil} onReset={(veil) => onChange({ veil })}>
-        Velo sobre la foto
-      </FieldLabel>
+      <FieldLabel>Sombra del texto</FieldLabel>
       <Segmented
         options={[
-          { value: 'dark', label: 'Oscuro' },
-          { value: 'light', label: 'Claro' },
+          { value: 'dark', label: 'Oscura' },
+          { value: 'light', label: 'Clara' },
         ]}
         value={settings.veil}
+        def={D.veil}
         onChange={(veil) => onChange({ veil })}
+      />
+      <Segmented
+        options={[
+          { value: 'letters', label: 'En las letras' },
+          { value: 'patch', label: 'Mancha' },
+        ]}
+        value={settings.shadeStyle}
+        def={D.shadeStyle}
+        onChange={(shadeStyle) => onChange({ shadeStyle })}
+      />
+      <Segmented
+        options={[
+          { value: 'soft', label: 'Suave' },
+          { value: 'medium', label: 'Media' },
+          { value: 'strong', label: 'Fuerte' },
+        ]}
+        value={settings.shadeLevel}
+        def={D.shadeLevel}
+        onChange={(shadeLevel) => onChange({ shadeLevel })}
       />
       <Toggle label="Logo" checked={settings.showLogo} def={D.showLogo} onChange={(showLogo) => onChange({ showLogo })} />
       <ColorField label="Fondo sin foto" value={settings.background} def={D.background} onChange={(background) => onChange({ background })} />
