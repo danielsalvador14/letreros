@@ -11,6 +11,6 @@ export const DEFAULT_SETTINGS: Settings = {
   units: { kg1: '1 kg', g250: '250 g', g125: '125 g', g100: '100 g', g50: '50 g' },
   fonts: { title: 'oswald', subtitle: 'inter', price: 'oswald', unit: 'oswald' },
   paper: 'carta',
-  margin: 0,
-  gap: 0,
+  separation: 0.7,
+  pouch: { w: 22.9, h: 29.3 },
 };

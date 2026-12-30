@@ -33,10 +33,12 @@ App.tsx  ── guarda las carpetas conocidas (localStorage) y, según haya una 
        ├─ ControlPanel.tsx  pestañas y descarga del PDF
        │    ├─ ProductsSection  buscador, filtros, avisos y SignList (lista con casillas)
        │    ├─ SignSection      velo, logo, fuentes y cantidades
-       │    └─ PaperSection     hoja, margen, separación, calidad y guías
+       │    └─ PaperSection     hoja, mica, separación, calidad y guías
        ├─ PanelResizer.tsx  (divisor; no se monta en celular)
        ├─ Gallery.tsx       ventana con una sola cara y la descarga en PNG
-       └─ Preview.tsx       vista de impresión, hoja por hoja (Scaled ajusta el tamaño a la pantalla)
+       ├─ FreeSpaceDialog   aviso de espacio libre en la última mica, antes de descargar
+       └─ Preview.tsx       hojas para imprimir o micas (Scaled ajusta el tamaño a la pantalla)
+            ├─ Pouch → SignFace  letreros ya doblados en la mica; no se exporta
             └─ Sheet → Piece (dos caras) → SignFace → FitBox (reduce el texto para que quepa) → PriceTag
 ```
 
@@ -53,10 +55,12 @@ Rutas dentro de `src/`; los nombres sin extensión son componentes.
 | Columnas, validación y avisos de filas | `parseCatalog` en `lib/catalog.ts` |
 | Copias y orden por ubicación | `printList` en `lib/catalog.ts` |
 | Orden de las hojas y letreros por hoja | `layoutSheets` y `PER_SHEET` en `lib/dimensions.ts` |
+| Tamaño del letrero según la mica | `faceSize` en `lib/dimensions.ts` |
+| Reparto en micas y aviso de espacio libre | `layoutPouches` y `freeSpace` en `lib/dimensions.ts`; `FreeSpaceDialog` |
 | Buscador, filtros, marcar y desmarcar | `ProductsSection` |
 | Renglón de la lista | `SignList` |
 | Ajustes de velo, logo, fuentes y cantidades | `SignSection` |
-| Ajustes de hoja, margen, separación, calidad y guías | `PaperSection` |
+| Ajustes de hoja, mica, separación, calidad y guías | `PaperSection` |
 | Aspecto de los controles (listas, deslizadores, ↺) | `ui` |
 | Tamaños y posición de los textos, velo, foto y logo | `SignFace` (`STYLES`, `VEILS`) |
 | Signo $, centavos y cantidad | `PriceTag` |
@@ -64,8 +68,8 @@ Rutas dentro de `src/`; los nombres sin extensión son componentes.
 | Formato de los números | `formatPrice` (lista) y `splitPrice` (letrero) en `lib/catalog.ts` |
 | Texto de las porciones («1/4 kg», «cuarto») | `PACK_INFO` en `lib/units.ts` |
 | Cara girada, líneas de doblez y corte | `Sheet` |
-| Tamaños de papel y límites | `lib/dimensions.ts` |
-| Vista previa / letrero en grande | `Preview` / `Gallery` |
+| Tamaños de papel, límites de la mica y la separación | `lib/dimensions.ts` |
+| Vista previa / mica / letrero en grande | `Preview` / `Pouch` / `Gallery` |
 | Descargas, nombre del archivo y mensajes | `onPdf`, `onPng` y `runExport` en `Workspace` |
 | Calidad o peso del archivo | `lib/capture.ts`, `lib/exportPdf.ts`, `lib/exportPng.ts`, `lib/photos.ts` |
 | Fotos: carga, botón de actualizar una / copia en el navegador | `lib/photos.ts` / `lib/photoCache.ts` |
@@ -82,8 +86,8 @@ Rutas dentro de `src/`; los nombres sin extensión son componentes.
   `PACK_INFO` en `units.ts` → `DEFAULT_SETTINGS`.
 - **Nuevo ajuste**: tipo en `types.ts` → valor en `DEFAULT_SETTINGS` → validación en
   `normalizeSettings` → control en `SignSection` o `PaperSection` → uso en `Sheet` o `SignFace` (y en `fitKey` si cambia el tamaño del texto).
-- **Nuevo tamaño de hoja**: `PaperId` en `types.ts` → `PAPERS` y `PAPER_IDS` en `dimensions.ts` → tablas del `README.md`.
-- **Nuevo tipo de letrero**: `SignSize` en `types.ts` → `SIZE_LABELS`, `PER_SHEET` y `layoutSheets` en `dimensions.ts` → `STYLES` en
+- **Nuevo tamaño de hoja**: `PaperId` en `types.ts` → `PAPERS` y `PAPER_IDS` en `dimensions.ts` (el selector se habilita con dos o más) → tablas del `README.md`.
+- **Nuevo tipo de letrero**: `SignSize` en `types.ts` → `SIZE_LABELS`, `PER_SHEET`, `layoutSheets`, `layoutPouches` y `freeSpace` en `dimensions.ts` → `STYLES` en
   `SignFace` → `SIZES` en `catalog.ts` → lista de `tipo` en `createCatalog.ts` → filtro en `ProductsSection` → cortes en `Sheet`.
 - **Nueva sección del panel**: su componente → `SECTIONS` y su línea en `ControlPanel`.
 - **Nueva fuente**: importarla en `main.tsx` desde Fontsource → `FontId` en `types.ts` → `FONTS` en `fonts.ts`. `loadFonts`

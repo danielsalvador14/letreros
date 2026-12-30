@@ -54,11 +54,11 @@ Si un producto va en varios lugares de la tienda, sale una copia para cada uno. 
 <tr>
 <td width="50%" valign="top">
 
-### Carta u oficio
+### Listos para enmicar
 
-Elige la hoja, el margen y la separación. Los letreros cambian de tamaño y el texto se ajusta solo para caber.
+Ve cómo caben los letreros ya doblados en la mica y ajusta la separación para recortarlos. La app avisa si queda espacio sin usar.
 
-<img src="docs/media/papel.gif" alt="Se cambia la hoja de carta a oficio y se aumentan la separación y el margen">
+<img src="docs/media/enmicado.webp" alt="Vista previa de una mica con un letrero mediano y dos pequeños, y las líneas por donde se corta">
 
 </td>
 <td width="50%" valign="top">
@@ -79,26 +79,28 @@ La hoja que crea la app calcula sola los precios de 250, 125, 100 y 50 g a parti
 2. **Elige qué imprimir.** Marca los productos y, si quieres, una ubicación. Al abrir un producto lo ves como
    queda en la tienda.
 3. **Descarga.** El **PDF** lleva todas las hojas; el **PNG**, un solo letrero.
-4. **Imprime al 100 %**, sin ajustar a la página. Después corta y dobla:
+4. **Imprime al 100 %**, sin ajustar a la página. Después corta por las guías y dobla:
 
 <img src="docs/media/doblar.webp" alt="Primero se cortan los letreros pequeños por la línea vertical, después se dobla por la línea horizontal y el letrero se lee por los dos lados" width="100%">
 
 La mitad inferior de cada cara queda metida en el producto; por eso el texto va arriba y abajo solo está el logo.
 
+5. **Enmica y recorta.** Acomoda los letreros como en la vista **Enmicado** y corta la mica a la mitad de cada separación.
+
 Cómo llenar la hoja de cálculo y conectar Google: [docs/conexion-google.md](docs/conexion-google.md).
 
 ## Especificaciones
 
-| Tipo | Por hoja | Cada cara en carta | Cada cara en oficio |
+| Tipo | Por hoja | Por mica | Cada cara, con los ajustes iniciales |
 |---|---|---|---|
-| **Mediano** | 1 | 21.6 × 14 cm | 21.6 × 17 cm |
-| **Pequeño** | 2 | 10.8 × 14 cm | 10.8 × 17 cm |
+| **Mediano** | 1 | 2 | 21.5 × 13.6 cm |
+| **Pequeño** | 2 | 4 | 10.4 × 13.6 cm |
 
 | Tema | Detalle |
 |---|---|
-| **Hoja** | Carta 21.6 × 27.9 cm (predeterminado) u Oficio México 21.6 × 34 cm |
-| **Margen** | De 0 a 1.5 cm (predeterminado 0). Reduce los letreros; el doblez sigue a la mitad de la hoja |
-| **Separación** | De 0 a 3 cm entre los dos pequeños (predeterminado 0) |
+| **Hoja** | Carta 21.6 × 27.9 cm |
+| **Mica** | 22.9 × 29.3 cm (predeterminado); se puede cambiar |
+| **Separación** | De 0 a 2 cm en la orilla de la mica y entre letreros (predeterminado 0.7). Reduce los letreros; el doblez sigue a la mitad de la hoja |
 | **Letrero** | Nombre, descripción, hasta 3 precios con su cantidad, foto de fondo y logo |
 | **Catálogo** | Hasta 1000 filas y 3 ubicaciones por producto |
 | **Fotos** | JPG, PNG o WebP de hasta 25 MB |
@@ -119,6 +121,7 @@ Cómo llenar la hoja de cálculo y conectar Google: [docs/conexion-google.md](do
 - **Lista de productos**: se busca por nombre o descripción, sin importar los acentos, y se filtra por tipo y ubicación. Un producto nuevo entra al PDF sin tener que marcarlo.
 - **Filtros y PDF**: la ubicación decide qué se imprime. La búsqueda y el tipo solo cambian lo que ves en la lista.
 - **Copias**: con todas las ubicaciones, el PDF sigue el orden de la pestaña «Ubicaciones» y deja al final los productos que no tienen. Primero salen los medianos y luego los pequeños.
+- **Enmicado**: cada mica lleva los letreros de dos hojas seguidas. Si sobra un mediano, comparte la mica con dos pequeños. Si la última no se llena, la app dice qué más cabe antes de descargar el PDF.
 - **Galería**: muestra una sola cara, como se ve en la tienda. Se avanza con ← y →, y ahí se descarga el PNG con las dos caras.
 - **Fotos guardadas**: se bajan de Drive una vez y quedan en el navegador. **Actualizar** baja solo las nuevas o cambiadas, y el botón de cada producto, solo la suya. Si una cambió en Drive, la lista lo avisa.
 - **Texto que cabe**: los nombres y precios largos se reducen solos. El precio lleva los centavos arriba y la cantidad debajo.
@@ -178,10 +181,12 @@ src/
     ControlPanel.tsx       panel: pestañas y descarga del PDF
     ProductsSection.tsx    pestaña Productos: buscador, filtros y avisos
     SignSection.tsx        pestaña Letrero: velo, logo, fuentes y cantidades
-    PaperSection.tsx       pestaña Papel: hoja, margen, separación y calidad
+    PaperSection.tsx       pestaña Papel: hoja, mica, separación y calidad
     SignList.tsx           lista de productos con casillas
     PanelResizer.tsx       divisor arrastrable para el ancho del panel
-    Preview.tsx            vista de impresión, hoja por hoja
+    Preview.tsx            vista previa: hojas para imprimir o micas
+    Pouch.tsx              mica con los letreros ya doblados
+    FreeSpaceDialog.tsx    aviso de espacio libre antes de descargar
     Gallery.tsx            un letrero en grande y descarga del PNG
     Scaled.tsx             reduce algo de tamaño real para que quepa en pantalla
     Sheet.tsx              hoja y letrero sin doblar, a tamaño real en cm
@@ -199,7 +204,7 @@ src/
     units.ts               texto de las cantidades
     photos.ts              carga y reduce las fotos
     photoCache.ts          guarda las fotos en el navegador
-    dimensions.ts          medidas, límites, DPI y reparto en hojas
+    dimensions.ts          medidas, límites, DPI y reparto en hojas y micas
     fonts.ts               fuentes disponibles y sus medidas
     logo.ts                logo pintado del color del texto
     svg.ts                 limpieza y recoloreado de SVG

@@ -18,38 +18,42 @@ export interface Size {
 /** Hojas verticales. El doblez va a la mitad del alto en los dos tipos de letrero. */
 export const PAPERS: Record<PaperId, Size & { label: string }> = {
   carta: { label: 'Carta', w: 21.59, h: 27.94 },
-  // Oficio México, no el «legal» de EE. UU. (35.56 cm)
-  oficio: { label: 'Oficio', w: 21.59, h: 34 },
 };
-export const PAPER_IDS: readonly PaperId[] = ['carta', 'oficio'];
+export const PAPER_IDS: readonly PaperId[] = ['carta'];
 export const isPaper = (v: unknown): v is PaperId => (PAPER_IDS as readonly unknown[]).includes(v);
 /** «Carta · 21.6 × 27.9 cm» */
 export const paperLabel = (id: PaperId): string => `${PAPERS[id].label} · ${PAPERS[id].w.toFixed(1)} × ${PAPERS[id].h.toFixed(1)} cm`;
 
-/** Máximos de los ajustes, en cm. */
-export const MAX_MARGIN = 1.5;
-export const MAX_GAP = 3;
+/** Límites de los ajustes, en cm. */
+export const MAX_SEPARATION = 2;
+export const MIN_POUCH: Size = { w: 20, h: 26 };
+export const MAX_POUCH: Size = { w: 25, h: 32 };
 
-export type PageLayout = Pick<Settings, 'paper' | 'margin' | 'gap'>;
+export type PageLayout = Pick<Settings, 'paper' | 'separation' | 'pouch'>;
 
 /** Orilla de cada cara sin texto ni logo: muchas impresoras no imprimen hasta el borde. */
 export const SAFE_MARGIN = 0.8;
 
 export const SIZE_LABELS: Record<SignSize, string> = { mediano: 'Mediano', pequeno: 'Pequeño' };
 
-/** Letreros de cada tipo que caben en una hoja, uno junto al otro. */
+/** Letreros de cada tipo que caben en una hoja, uno junto al otro. Ya doblados, ocupan un renglón de la mica. */
 export const PER_SHEET: Record<SignSize, number> = { mediano: 1, pequeno: 2 };
+/** Renglones de letreros doblados en una mica: cada uno sale de una hoja. */
+export const SHEETS_PER_POUCH = 2;
 
-/** Pieza sin doblar: las dos caras, una sobre otra. */
-export function pieceSize(size: SignSize, { paper, margin, gap }: PageLayout): Size {
+/** Una cara ya doblada: lo que deja libre la separación en la mica, sin pasar de lo que cabe en la hoja. */
+export function faceSize(size: SignSize, { paper, separation, pouch }: PageLayout): Size {
   const n = PER_SHEET[size];
-  return { w: (PAPERS[paper].w - 2 * margin - gap * (n - 1)) / n, h: PAPERS[paper].h - 2 * margin };
+  return {
+    w: Math.min(PAPERS[paper].w, pouch.w - separation * (n + 1)) / n,
+    h: Math.min(PAPERS[paper].h / 2, (pouch.h - separation * (SHEETS_PER_POUCH + 1)) / SHEETS_PER_POUCH),
+  };
 }
 
-/** Una cara ya doblada. */
-export function faceSize(size: SignSize, layout: PageLayout): Size {
-  const { w, h } = pieceSize(size, layout);
-  return { w, h: h / 2 };
+/** Pieza sin doblar: las dos caras, una sobre otra. */
+export function pieceSize(size: SignSize, layout: PageLayout): Size {
+  const { w, h } = faceSize(size, layout);
+  return { w, h: h * 2 };
 }
 
 export const toExportPx = ({ w, h }: Size, dpi: ExportDpi): Size => ({ w: Math.round((w / 2.54) * dpi), h: Math.round((h / 2.54) * dpi) });
@@ -61,4 +65,24 @@ export function layoutSheets(signs: readonly Sign[]): Sign[][] {
     const n = PER_SHEET[size];
     return Array.from({ length: Math.ceil(group.length / n) }, (_, i) => group.slice(i * n, (i + 1) * n));
   });
+}
+
+/** Junta las hojas de cada mica. Como los medianos van primero, el que sobra comparte mica con dos pequeños. */
+export function layoutPouches(sheets: readonly Sign[][]): Sign[][][] {
+  return Array.from({ length: Math.ceil(sheets.length / SHEETS_PER_POUCH) }, (_, i) =>
+    sheets.slice(i * SHEETS_PER_POUCH, (i + 1) * SHEETS_PER_POUCH),
+  );
+}
+
+/** Qué cabe en los cuartos de mica que quedan libres. */
+const FREE_SPACE: Record<number, string> = {
+  1: 'sobra 1/4 de la última mica: cabe 1 pequeño más',
+  2: 'sobra la mitad de la última mica: caben 2 pequeños o 1 mediano más',
+  3: 'sobran 3/4 de la última mica: caben 3 pequeños, o 1 mediano y 1 pequeño más',
+};
+
+/** Aviso del espacio sin usar; null si las micas quedan llenas. Solo la última puede quedar incompleta. */
+export function freeSpace(sheets: readonly Sign[][]): string | null {
+  const quarters = sheets.flat().reduce((sum, s) => sum + 2 / PER_SHEET[s.size], 0);
+  return FREE_SPACE[(4 - (quarters % 4)) % 4] ?? null;
 }

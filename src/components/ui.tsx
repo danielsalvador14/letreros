@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { RotateCcw } from 'lucide-react';
 
 type Primitive = string | number | boolean;
@@ -109,6 +109,43 @@ export function Slider({ label, value, min, max, step = 1, onChange, display, de
   );
 }
 
+interface NumberFieldProps {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  onChange: (v: number) => void;
+  def?: number;
+}
+
+/** Medida escrita a mano. Se aplica al salir del campo o con Enter, para no corregirla a medio escribir. */
+export function NumberField({ label, value, min, max, onChange, def }: NumberFieldProps) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const commit = () => {
+    const v = parseFloat(draft ?? '');
+    if (Number.isFinite(v)) onChange(Math.min(max, Math.max(min, Math.round(v * 10) / 10)));
+    setDraft(null);
+  };
+  return (
+    <label className="block text-xs text-slate-400">
+      <span className="mb-1 flex items-center justify-between">
+        {label} <ResetButton value={value} def={def} onReset={onChange} />
+      </span>
+      <input
+        type="number"
+        min={min}
+        max={max}
+        step={0.1}
+        value={draft ?? value}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => e.key === 'Enter' && commit()}
+        className="w-full rounded-md border border-slate-700 bg-slate-900 px-2 py-2 text-sm text-slate-100 focus:border-amber-500 focus:outline-none"
+      />
+    </label>
+  );
+}
+
 interface ColorFieldProps {
   label: string;
   value: string;
@@ -170,18 +207,19 @@ interface SelectProps<T extends string> {
   def?: T;
 }
 
-/** Lista desplegable con su etiqueta al lado; para opciones que no caben en `Segmented`. */
+/** Lista desplegable con su etiqueta al lado; para opciones que no caben en `Segmented`. Con una sola opción queda deshabilitada. */
 export function Select<T extends string>({ label, options, value, onChange, def }: SelectProps<T>) {
   return (
     <label className="flex items-center gap-3 text-xs text-slate-400">
       {label}
       <select
         value={value}
+        disabled={options.length < 2}
         onChange={(e) => {
           const next = options.find((o) => o.value === e.target.value);
           if (next) onChange(next.value);
         }}
-        className="min-w-0 flex-1 rounded-md border border-slate-700 bg-slate-900 px-2 py-2 text-sm text-slate-100 focus:border-amber-500 focus:outline-none"
+        className="min-w-0 flex-1 rounded-md border border-slate-700 bg-slate-900 px-2 py-2 text-sm text-slate-100 focus:border-amber-500 focus:outline-none disabled:opacity-60"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
