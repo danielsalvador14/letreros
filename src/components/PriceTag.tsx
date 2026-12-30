@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { ShadedText } from './Shade';
 import { splitPrice } from '../lib/catalog';
 import { fontMetrics, fontStyle } from '../lib/fonts';
 import type { FontId, Price, SignFonts } from '../lib/types';
@@ -26,11 +27,11 @@ function Glyphs({ font, height, sign, children }: GlyphsProps) {
   // El navegador centra el renglón en la caja; se corre para que la línea base quede en su lugar
   const shift = up - ((up + down - (m.ascent + m.descent)) / 2 + m.ascent);
   return (
-    <span className="block whitespace-nowrap" style={{ ...fontStyle(font), fontSize: fit(height / (up + down)), height: `${up + down}em`, lineHeight: `${up + down}em` }}>
+    <ShadedText className="whitespace-nowrap" style={{ ...fontStyle(font), fontSize: fit(height / (up + down)), height: `${up + down}em`, lineHeight: `${up + down}em` }}>
       <span className="relative" style={{ top: `${shift}em` }}>
         {children}
       </span>
-    </span>
+    </ShadedText>
   );
 }
 

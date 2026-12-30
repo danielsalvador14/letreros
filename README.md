@@ -36,9 +36,9 @@ letrero por fila y los acomoda en hojas listas para imprimir.
 
 ### El letrero a tu gusto
 
-Ocho fuentes, velo oscuro o claro y la cantidad como la dicen tus clientes: «250 g», «1/4 kg» o «cuarto».
+Ocho fuentes, sombra oscura o clara detrás del texto, sin alterar los colores de la foto, y la cantidad como la dicen tus clientes: «250 g», «1/4 kg» o «cuarto».
 
-<img src="docs/media/letrero.gif" alt="Se cambian el velo de la foto, las fuentes del título y del precio, y el texto de la cantidad">
+<img src="docs/media/letrero.gif" alt="Se cambian el tono detrás del texto, las fuentes del título y del precio, y el texto de la cantidad">
 
 </td>
 <td width="50%" valign="top">
@@ -182,7 +182,7 @@ src/
     Workspace.tsx          catálogo abierto: estado, selección y exportación
     ControlPanel.tsx       panel: pestañas y descarga del PDF
     ProductsSection.tsx    pestaña Productos: buscador, filtros y avisos
-    SignSection.tsx        pestaña Letrero: orientación, velo, logo, fuentes y cantidades
+    SignSection.tsx        pestaña Letrero: orientación, sombra del texto, logo, fuentes y cantidades
     PaperSection.tsx       pestaña Papel: hoja, mica, separación y calidad
     SignList.tsx           lista de productos con casillas
     PanelResizer.tsx       divisor arrastrable para el ancho del panel
@@ -194,6 +194,7 @@ src/
     Sheet.tsx              hoja y letrero sin doblar, a tamaño real en cm
     SignFace.tsx           una cara del letrero
     PriceTag.tsx           un precio: signo, pesos, centavos y cantidad
+    Shade.tsx              sombra de las letras o mancha detrás del texto
     FitBox.tsx             reduce el texto hasta que cabe
     ui.tsx                 controles reutilizables
   lib/
@@ -212,6 +213,7 @@ src/
     svg.ts                 limpieza y recoloreado de SVG
     defaults.ts            valores de fábrica
     config.ts              valida los ajustes guardados
+    shade.ts               color y tamaño de la sombra del texto
     storage.ts             lectura y escritura en localStorage
     capture.ts             dibuja un letrero u hoja a la resolución elegida
     exportPng.ts           PNG con sus DPI guardados en el archivo

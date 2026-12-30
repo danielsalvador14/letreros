@@ -4,8 +4,11 @@ export type ExportDpi = 360 | 720;
 export type PaperId = 'carta';
 export type SignSize = 'grande' | 'mediano' | 'pequeno';
 export type Orientation = 'vertical' | 'horizontal';
-/** Velo sobre la foto: oscuro con texto blanco o claro con texto negro. */
+/** Tono detrás del texto: oscuro con texto blanco o claro con texto negro. */
 export type Veil = 'dark' | 'light';
+/** Cómo se separa el texto de la foto: sombra que sigue las letras o mancha difuminada detrás. */
+export type ShadeStyle = 'letters' | 'patch';
+export type ShadeLevel = 'soft' | 'medium' | 'strong';
 
 export interface Price {
   value: number;
@@ -59,6 +62,8 @@ export type SignFonts = Readonly<Record<FontRole, FontId>>;
 export interface Settings {
   exportDpi: ExportDpi;
   veil: Veil;
+  shadeStyle: ShadeStyle;
+  shadeLevel: ShadeLevel;
   showLogo: boolean;
   /** Líneas tenues de doblez y corte. */
   guides: boolean;

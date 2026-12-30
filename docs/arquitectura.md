@@ -54,7 +54,8 @@ cambiadas.
 | Letreros por hoja y hojas por mica | `PER_SHEET` y `SHEETS_PER_POUCH` en `lib/dimensions.ts` |
 | Orilla de cada cara sin texto | `SAFE_MARGIN` en `lib/dimensions.ts` |
 | Tamaño de letra, precios y logo por tipo | `STYLES` en `components/SignFace.tsx`; medidas para carta, crecen con el alto de la cara |
-| Oscuridad del velo | `VEILS` en `components/SignFace.tsx` |
+| Opacidad y tamaño de la sombra del texto y de la mancha | `LEVELS` y `textShade` en `lib/shade.ts`; `Patch` en `components/Shade.tsx` |
+| Velo de los letreros sin foto | `VEILS` y `LARGE_VEILS` en `components/SignFace.tsx` |
 | Proporción del signo $ y los centavos | `SIGN` y `CENTS` en `components/PriceTag.tsx` |
 | Líneas de doblez y corte | `GUIDE` en `components/Sheet.tsx` |
 
@@ -69,6 +70,8 @@ por esa variable, y solo vuelve a medir cuando cambia `fitKey`.
 
 ## Qué cuidar
 
+- **Sombra del texto**: con foto no hay velo; solo se sombrea el texto. `ShadedText` dibuja la sombra en una copia por debajo de
+  todas las letras: si va en el mismo texto, la de los centavos mancha el precio. Todo texto nuevo del letrero debe usarlo.
 - **`fitKey`**: todo dato que cambie el ancho o el alto del texto debe estar en la clave de su `FitBox`. Si falta,
   el texto se sale o queda chico hasta recargar.
 - **Fuentes antes de medir**: `main.tsx` espera las iniciales y `Workspace`, las recién elegidas. `fontMetrics`
