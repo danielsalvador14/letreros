@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Download, FileText, LogOut, RefreshCw, ShoppingBasket, Tag } from 'lucide-react';
 import PaperSection from './PaperSection';
 import ProductsSection, { type ProductsSectionProps } from './ProductsSection';
@@ -12,9 +11,11 @@ const SECTIONS = [
   { value: 'letrero', label: 'Letrero', icon: <Tag size={18} /> },
   { value: 'papel', label: 'Papel', icon: <FileText size={18} /> },
 ] as const;
-type SectionId = (typeof SECTIONS)[number]['value'];
+export type SectionId = (typeof SECTIONS)[number]['value'];
 
 interface ControlPanelProps extends Omit<ProductsSectionProps, 'busy'> {
+  section: SectionId;
+  onSection: (section: SectionId) => void;
   settings: Settings;
   demo: boolean;
   loading: boolean;
@@ -34,8 +35,7 @@ const downloadCls = 'flex w-full items-center justify-center gap-2 rounded-md px
 
 /** Panel: secciones, con su contenido en un componente cada una, y descarga del PDF. */
 export default function ControlPanel(props: ControlPanelProps) {
-  const { settings, demo, loading, progress, message, pendingPhotos, selectedCount } = props;
-  const [section, setSection] = useState<SectionId>('productos');
+  const { section, settings, demo, loading, progress, message, pendingPhotos, selectedCount } = props;
   const onChange = (patch: Partial<Settings>) => props.onSettings({ ...settings, ...patch });
 
   return (
@@ -51,7 +51,7 @@ export default function ControlPanel(props: ControlPanelProps) {
           </button>
         </div>
         {demo && <p className="text-xs text-amber-300">Catálogo de ejemplo: estos precios no son reales.</p>}
-        <Tabs<SectionId> label="Secciones del panel" options={SECTIONS} value={section} onChange={setSection} />
+        <Tabs<SectionId> label="Secciones del panel" options={SECTIONS} value={section} onChange={props.onSection} />
       </header>
       <div key={section} className="panel-scroll min-h-0 flex-1 overflow-y-auto">
         {section === 'productos' && <ProductsSection {...props} busy={loading || progress !== ''} />}

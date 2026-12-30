@@ -1,11 +1,13 @@
 import type { Ref } from 'react';
 import SignFace from './SignFace';
-import { PAPERS, pieceSize } from '../lib/dimensions';
+import { PAPERS, PER_SHEET, pieceSize } from '../lib/dimensions';
 import type { Settings, Sign } from '../lib/types';
 
 const cm = (v: number): string => `${v}cm`;
 // Dos líneas de distinto tono: se distinguen sobre cualquier foto
 const GUIDE = 'repeating-linear-gradient(var(--dir), rgba(255,255,255,.75) 0 0.15cm, rgba(0,0,0,.45) 0.15cm 0.3cm, transparent 0.3cm 0.5cm)';
+/** Grosor de las guías, en cm. */
+const LINE = 0.02;
 
 interface PieceProps {
   sign: Sign;
@@ -23,7 +25,7 @@ export function Piece({ sign, settings, photo, ref }: PieceProps) {
         <SignFace sign={sign} settings={settings} photo={photo} />
       </div>
       <SignFace sign={sign} settings={settings} photo={photo} />
-      {settings.guides && <div className="absolute inset-x-0 top-1/2" style={{ height: '0.02cm', background: GUIDE, ['--dir' as string]: 'to right' }} />}
+      {settings.guides && <div className="absolute inset-x-0 top-1/2" style={{ height: cm(LINE), background: GUIDE, ['--dir' as string]: 'to right' }} />}
     </div>
   );
 }
@@ -36,23 +38,35 @@ interface SheetProps {
 
 /** Hoja a tamaño real en cm: un mediano o dos pequeños. Es el nodo que se exporta a PDF. */
 export default function Sheet({ signs, settings, photoOf }: SheetProps) {
-  const { margin, gap, paper } = settings;
-  // Corte entre los pequeños: una línea, o una junto a cada letrero si hay separación
-  const edge = margin + pieceSize('pequeno', settings).w;
-  const cuts = gap > 0 ? [edge, edge + gap] : [edge];
+  const { w: W, h: H } = PAPERS[settings.paper];
+  const size = signs[0]?.size ?? 'mediano';
+  const n = PER_SHEET[size];
+  const { w, h } = pieceSize(size, settings);
+  // El sobrante se reparte parejo: el doblez queda a la mitad de la hoja
+  const gapX = (W - n * w) / (n + 1);
+  const gapY = (H - h) / 2;
+  // Cortes por fuera de cada letrero; si quedan pegados, una sola línea entre los dos
+  const lefts = signs.map((_, i) => gapX + i * (w + gapX));
+  const cutsX = lefts.flatMap((x, i) => (i > 0 && gapX < 2 * LINE ? [x + w] : [x - LINE, x + w]));
+  const cutsY = [gapY - LINE, gapY + h];
   return (
     <div
       className="sheet relative flex overflow-hidden bg-white"
-      style={{ width: cm(PAPERS[paper].w), height: cm(PAPERS[paper].h), padding: cm(margin), gap: cm(gap) }}
+      style={{ width: cm(W), height: cm(H), padding: `${cm(gapY)} ${cm(gapX)}`, gap: cm(gapX) }}
     >
       {signs.map((s, i) => (
         <Piece key={i} sign={s} settings={settings} photo={photoOf(s)} />
       ))}
-      {settings.guides &&
-        signs[0]?.size === 'pequeno' &&
-        cuts.map((x) => (
-          <div key={x} className="absolute inset-y-0" style={{ left: cm(x), width: '0.02cm', background: GUIDE, ['--dir' as string]: 'to bottom' }} />
-        ))}
+      {settings.guides && signs.length > 0 && (
+        <>
+          {cutsX.map((x) => (
+            <div key={`x${x}`} className="absolute inset-y-0" style={{ left: cm(x), width: cm(LINE), background: GUIDE, ['--dir' as string]: 'to bottom' }} />
+          ))}
+          {cutsY.map((y) => (
+            <div key={`y${y}`} className="absolute inset-x-0" style={{ top: cm(y), height: cm(LINE), background: GUIDE, ['--dir' as string]: 'to right' }} />
+          ))}
+        </>
+      )}
     </div>
   );
 }

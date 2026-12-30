@@ -22,6 +22,7 @@ Drive ─ source.ts ─ parseCatalog ─ labelUnits ─ printList ─ layoutShee
 4. **Qué se imprime** (`selected` en `Workspace`): quita los desmarcados; `printList` filtra por ubicación o repite los
    que van en varias.
 5. **Hojas** (`layoutSheets` en `lib/dimensions.ts`): no mezcla tipos; primero medianos, luego pequeños.
+   `layoutPouches` junta cada dos hojas en una mica: una hoja doblada es un renglón. Solo la última puede quedar incompleta.
 6. **Dibujo** (`Sheet` → `Piece` → `SignFace`): a tamaño real, en cm de CSS. `Scaled` solo lo reduce en pantalla.
 7. **Archivo**: `Workspace.runExport` monta los nodos en `.export-area`, los captura y los desmonta.
 
@@ -38,8 +39,7 @@ también si subieron otro con el mismo nombre.
 | Ajustes (`Settings`) | `Workspace` (`chosen`) | `letreros:v1` |
 | Fotos | `usePhotos` | En Cache Storage: `letreros:fotos:<id de la carpeta>` |
 | Ancho del panel | `Workspace` | `letreros:panelWidth` |
-| Catálogo, filtro, desmarcados, hoja actual, galería y avance | `Workspace` | No |
-| Sección abierta del panel | `ControlPanel` | No |
+| Catálogo, filtro, desmarcados, hoja actual, vista, sección abierta del panel, galería y avance | `Workspace` | No |
 | Permiso de Google para crear | Solo en memoria, al crear | No |
 
 En `Workspace` hay dos versiones de los ajustes: `chosen` es lo elegido y va al panel; `settings` lleva las
@@ -50,13 +50,16 @@ cambiadas.
 
 | Medida | Dónde |
 |---|---|
-| Tamaños de hoja, margen y separación máximos | `PAPERS`, `MAX_MARGIN` y `MAX_GAP` en `lib/dimensions.ts` |
-| Letreros por hoja | `PER_SHEET` en `lib/dimensions.ts` |
+| Tamaños de hoja, y límites de la separación y la mica | `PAPERS`, `MAX_SEPARATION`, `MIN_POUCH` y `MAX_POUCH` en `lib/dimensions.ts` |
+| Letreros por hoja y hojas por mica | `PER_SHEET` y `SHEETS_PER_POUCH` en `lib/dimensions.ts` |
 | Orilla de cada cara sin texto | `SAFE_MARGIN` en `lib/dimensions.ts` |
 | Tamaño de letra, precios y logo por tipo | `STYLES` en `components/SignFace.tsx`; medidas para carta, crecen con el alto de la cara |
 | Oscuridad del velo | `VEILS` en `components/SignFace.tsx` |
 | Proporción del signo $ y los centavos | `SIGN` y `CENTS` en `components/PriceTag.tsx` |
 | Líneas de doblez y corte | `GUIDE` en `components/Sheet.tsx` |
+
+El tamaño del letrero sale de la mica, no de la hoja: `faceSize` reparte lo que deja libre la separación, sin pasar
+de lo que cabe en la hoja. `Sheet` centra las piezas y reparte el sobrante; la vista `Pouch` nunca se exporta.
 
 `FitBox` mide su contenido y baja `--fit` hasta que cabe. Funciona solo si los tamaños de adentro se multiplican
 por esa variable, y solo vuelve a medir cuando cambia `fitKey`.

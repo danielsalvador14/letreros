@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import ControlPanel from './ControlPanel';
+import ControlPanel, { type SectionId } from './ControlPanel';
+import FreeSpaceDialog from './FreeSpaceDialog';
 import Gallery from './Gallery';
 import PanelResizer from './PanelResizer';
-import Preview from './Preview';
+import Pouch from './Pouch';
+import Preview, { type View } from './Preview';
 import type { Filter } from './ProductsSection';
 import Sheet, { Piece } from './Sheet';
 import { printList } from '../lib/catalog';
 import { normalizeSettings } from '../lib/config';
 import { DEFAULT_SETTINGS } from '../lib/defaults';
-import { layoutSheets, paperLabel, PAPERS, pieceSize, toExportPx } from '../lib/dimensions';
+import { freeSpace, layoutPouches, layoutSheets, paperLabel, PAPERS, pieceSize, SHEETS_PER_POUCH, toExportPx } from '../lib/dimensions';
 import { slug } from '../lib/download';
 import { exportSheetsPdf } from '../lib/exportPdf';
 import { exportSheetPng } from '../lib/exportPng';
@@ -55,7 +57,12 @@ export default function Workspace({ source, onExit }: WorkspaceProps) {
   const [excluded, setExcluded] = useState<ReadonlySet<string>>(new Set());
   /** Galería abierta: el letrero que muestra y los que se pueden recorrer. */
   const [gallery, setGallery] = useState<{ id: string; ids: readonly string[] } | null>(null);
+  /** Hoja actual; en la vista «Enmicado» se muestra la mica donde va. */
   const [page, setPage] = useState(0);
+  const [view, setView] = useState<View>('impresion');
+  const [section, setSection] = useState<SectionId>('productos');
+  /** Se avisó que sobra espacio en la última mica y falta decidir si se descarga así. */
+  const [confirming, setConfirming] = useState(false);
   const [exporting, setExporting] = useState<'png' | 'pdf' | null>(null);
   const [progress, setProgress] = useState('');
   const [message, setMessage] = useState('');
@@ -108,8 +115,18 @@ export default function Workspace({ source, onExit }: WorkspaceProps) {
     [catalog, excluded, location],
   );
   const sheets = useMemo(() => layoutSheets(selected), [selected]);
+  const pouches = useMemo(() => layoutPouches(sheets), [sheets]);
+  const free = freeSpace(sheets);
   const active = signs.find((s) => s.id === gallery?.id) ?? null;
   const current = Math.min(page, Math.max(0, sheets.length - 1));
+  const laminated = view === 'enmicado';
+  const perView = laminated ? SHEETS_PER_POUCH : 1;
+  /** Mica u hoja a la vista, contando desde 0. */
+  const shown = Math.floor(current / perView);
+  const total = laminated ? pouches.length : sheets.length;
+  const viewLabel = laminated
+    ? `Mica ${shown + 1} de ${total} · ${settings.pouch.w} × ${settings.pouch.h} cm`
+    : `Hoja ${shown + 1} de ${total} · ${paperLabel(settings.paper)}`;
   const photoOf = (s: Sign): string | null => srcOf(s.photo);
   const pendingPhotos = new Set(selected.map((s) => s.photo).filter(isPending)).size;
 
@@ -161,6 +178,14 @@ export default function Workspace({ source, onExit }: WorkspaceProps) {
       return `✔ PDF descargado: ${nodes.length === 1 ? '1 hoja' : `${nodes.length} hojas`}. Imprímelo en papel ${PAPERS[settings.paper].label.toLowerCase()} al 100 %, sin ajustar a la página.`;
     });
 
+  /** Vuelve a los productos con la mica incompleta a la vista, para ver cómo se llena. */
+  const onBackToChoose = () => {
+    setConfirming(false);
+    setSection('productos');
+    setView('enmicado');
+    setPage(sheets.length - 1);
+  };
+
   const onPng = () => {
     if (!active) return;
     void runExport('png', async ([node]) => {
@@ -178,6 +203,11 @@ export default function Workspace({ source, onExit }: WorkspaceProps) {
     <div className="flex h-dvh flex-col-reverse overflow-hidden md:flex-row">
       <aside style={isDesktop ? { width: panelW } : undefined} className="flex min-h-0 flex-1 flex-col bg-slate-950 md:flex-none">
         <ControlPanel
+          section={section}
+          onSection={(next) => {
+            setSection(next);
+            if (next === 'papel') setView('enmicado');
+          }}
           catalog={catalog}
           photos={photos}
           settings={chosen}
@@ -201,18 +231,35 @@ export default function Workspace({ source, onExit }: WorkspaceProps) {
           onRefreshPhoto={source.demo ? undefined : onRefreshPhoto}
           onReload={() => load(true)}
           onClose={onExit}
-          onPdf={onPdf}
+          onPdf={() => (free ? setConfirming(true) : void onPdf())}
         />
       </aside>
       {isDesktop && <PanelResizer width={panelW} min={PANEL_MIN} max={panelMax} onWidth={setPanelWidth} />}
       <Preview
-        size={PAPERS[settings.paper]}
-        label={sheets.length ? `Hoja ${current + 1} de ${sheets.length} · ${paperLabel(settings.paper)}` : loading ? 'Cargando…' : 'Sin letreros elegidos'}
-        onPrev={current > 0 ? () => setPage(current - 1) : undefined}
-        onNext={current < sheets.length - 1 ? () => setPage(current + 1) : undefined}
+        view={view}
+        onView={setView}
+        size={laminated ? settings.pouch : PAPERS[settings.paper]}
+        note={laminated && free ? `Aviso: ${free}.` : undefined}
+        label={sheets.length ? viewLabel : loading ? 'Cargando…' : 'Sin letreros elegidos'}
+        onPrev={shown > 0 ? () => setPage((shown - 1) * perView) : undefined}
+        onNext={shown < total - 1 ? () => setPage((shown + 1) * perView) : undefined}
       >
-        <Sheet signs={sheets[current] ?? []} settings={settings} photoOf={photoOf} />
+        {laminated ? (
+          <Pouch sheets={pouches[shown] ?? []} settings={settings} photoOf={photoOf} />
+        ) : (
+          <Sheet signs={sheets[current] ?? []} settings={settings} photoOf={photoOf} />
+        )}
       </Preview>
+      {confirming && free && (
+        <FreeSpaceDialog
+          text={free}
+          onBack={onBackToChoose}
+          onDownload={() => {
+            setConfirming(false);
+            void onPdf();
+          }}
+        />
+      )}
       {active && gallery && (
         <Gallery
           signs={signs.filter((s) => gallery.ids.includes(s.id))}
