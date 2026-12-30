@@ -18,12 +18,14 @@ interface ExportOptions {
   /** Tamaño de la hoja en cm. */
   sheet: Size;
   filename: string;
+  /** Veces que se repite cada hoja, una tras otra; 1 si no se indica. */
+  copiesOf?: (page: number) => number;
   /** Avisa qué hoja se está generando, contando desde 1. */
   onProgress?: (page: number) => void;
 }
 
 /** Descarga un PDF con una página a tamaño real por cada hoja, en el orden recibido. */
-export async function exportSheetsPdf(nodes: readonly HTMLElement[], { dpi, sheet, filename, onProgress }: ExportOptions): Promise<void> {
+export async function exportSheetsPdf(nodes: readonly HTMLElement[], { dpi, sheet, filename, copiesOf = () => 1, onProgress }: ExportOptions): Promise<void> {
   if (!nodes.length) throw new Error('No hay hojas para exportar.');
   await document.fonts.ready;
   const exportPx = toExportPx(sheet, dpi);
@@ -35,7 +37,8 @@ export async function exportSheetsPdf(nodes: readonly HTMLElement[], { dpi, shee
   for (const [i, node] of nodes.entries()) {
     onProgress?.(i + 1);
     const canvas = await captureNode(node, { exportPx, dpi, fontEmbedCSS });
-    pages.push({ jpeg: await toJpegBlob(canvas), px: { w: canvas.width, h: canvas.height }, cm: sheet });
+    const page: PdfPage = { jpeg: await toJpegBlob(canvas), px: { w: canvas.width, h: canvas.height }, cm: sheet };
+    pages.push(...Array.from({ length: copiesOf(i) }, () => page));
     canvas.width = canvas.height = 0; // libera la memoria del lienzo sin esperar al recolector
   }
   download(buildPdf(pages), filename);

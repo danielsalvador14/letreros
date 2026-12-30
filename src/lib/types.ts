@@ -2,7 +2,8 @@
 
 export type ExportDpi = 360 | 720;
 export type PaperId = 'carta';
-export type SignSize = 'mediano' | 'pequeno';
+export type SignSize = 'grande' | 'mediano' | 'pequeno';
+export type Orientation = 'vertical' | 'horizontal';
 /** Velo sobre la foto: oscuro con texto blanco o claro con texto negro. */
 export type Veil = 'dark' | 'light';
 
@@ -65,6 +66,8 @@ export interface Settings {
   background: string;
   units: UnitLabels;
   fonts: SignFonts;
+  /** Orientación de los letreros grandes. */
+  orientation: Orientation;
   paper: PaperId;
   /** Espacio libre dentro de la mica, en la orilla y entre letreros ya doblados, en cm. */
   separation: number;

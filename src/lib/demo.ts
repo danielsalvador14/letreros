@@ -24,6 +24,7 @@ export const DEMO_LOCATIONS: readonly string[] = ['Botanas', 'Caja 1', 'Anaquel'
 
 export const DEMO_ROWS: readonly (readonly (string | number)[])[] = [
   ['activo', 'nombre', 'descripcion', 'precio', 'cantidad', 'tipo', 'foto', 'precio2', 'cantidad2', 'ubicacion', 'ubicacion2'],
+  ['sí', 'Mezcla Botanera', 'Cacahuate, pistache y chile', 99, '1 kg', 'grande', 'cacahuate-japones', 28, '1/4 kg', 'Anaquel', ''],
   ['sí', 'Cacahuate Japonés', 'Hot Nuts Habanero', 45, '1/4 kg', 'mediano', 'cacahuate-japones', 20, '100 g', 'Botanas', ''],
   ['sí', 'Pistache Tostado', 'Con sal de mar', 139.5, '1/4 kg', 'mediano', 'pistache', '', '', 'Botanas', ''],
   ['sí', 'Gomitas Surtidas', 'Sabores frutales', 18, '100 g', 'pequeño', 'gomitas', 40, '1/4 kg', 'Botanas', 'Caja 1'],

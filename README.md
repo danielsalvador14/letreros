@@ -83,7 +83,7 @@ La hoja que crea la app calcula sola los precios de 250, 125, 100 y 50 g a parti
 
 <img src="docs/media/doblar.webp" alt="Primero se cortan los letreros pequeños por la línea vertical, después se dobla por la línea horizontal y el letrero se lee por los dos lados" width="100%">
 
-La mitad inferior de cada cara queda metida en el producto; por eso el texto va arriba y abajo solo está el logo.
+La mitad inferior de cada cara queda metida en el producto; por eso el texto va arriba y abajo solo está el logo. El **grande** no se dobla: se ve completo y lleva dos hojas iguales, espalda con espalda.
 
 5. **Enmica y recorta.** Acomoda los letreros como en la vista **Enmicado** y corta la mica a la mitad de cada separación.
 
@@ -93,6 +93,7 @@ Cómo llenar la hoja de cálculo y conectar Google: [docs/conexion-google.md](do
 
 | Tipo | Por hoja | Por mica | Cada cara, con los ajustes iniciales |
 |---|---|---|---|
+| **Grande** | 1, sin doblez | 1 | 21.5 × 27.9 cm, vertical u horizontal |
 | **Mediano** | 1 | 2 | 21.5 × 13.6 cm |
 | **Pequeño** | 2 | 4 | 10.4 × 13.6 cm |
 
@@ -120,9 +121,10 @@ Cómo llenar la hoja de cálculo y conectar Google: [docs/conexion-google.md](do
 - **Crear un catálogo**: arma en tu Drive la carpeta con la hoja de cálculo, sus listas y fórmulas, y la subcarpeta de fotos. La app solo puede tocar los archivos que ella misma crea.
 - **Lista de productos**: se busca por nombre o descripción, sin importar los acentos, y se filtra por tipo y ubicación. Un producto nuevo entra al PDF sin tener que marcarlo.
 - **Filtros y PDF**: la ubicación decide qué se imprime. La búsqueda y el tipo solo cambian lo que ves en la lista.
-- **Copias**: con todas las ubicaciones, el PDF sigue el orden de la pestaña «Ubicaciones» y deja al final los productos que no tienen. Primero salen los medianos y luego los pequeños.
-- **Enmicado**: cada mica lleva los letreros de dos hojas seguidas. Si sobra un mediano, comparte la mica con dos pequeños. Si la última no se llena, la app dice qué más cabe antes de descargar el PDF.
-- **Galería**: muestra una sola cara, como se ve en la tienda. Se avanza con ← y →, y ahí se descarga el PNG con las dos caras.
+- **Copias**: con todas las ubicaciones, el PDF sigue el orden de la pestaña «Ubicaciones» y deja al final los productos que no tienen. Primero salen los grandes, luego los medianos y al final los pequeños.
+- **Grandes**: al descargar el PDF eliges si trae dos hojas de cada uno o una, para duplicarla al imprimir. La orientación es la misma para todos.
+- **Enmicado**: cada grande ocupa una mica; las demás llevan los letreros de dos hojas seguidas. Si sobra un mediano, comparte la mica con dos pequeños. Si la última no se llena, la app dice qué más cabe antes de descargar el PDF.
+- **Galería**: muestra una sola cara, como se ve en la tienda. Se avanza con ← y →, y ahí se descarga el PNG con las dos caras (una, en los grandes).
 - **Fotos guardadas**: se bajan de Drive una vez y quedan en el navegador. **Actualizar** baja solo las nuevas o cambiadas, y el botón de cada producto, solo la suya. Si una cambió en Drive, la lista lo avisa.
 - **Texto que cabe**: los nombres y precios largos se reducen solos. El precio lleva los centavos arriba y la cantidad debajo.
 - **Fuentes**: se eligen por separado para título, subtítulo, precio y cantidad.
@@ -180,13 +182,13 @@ src/
     Workspace.tsx          catálogo abierto: estado, selección y exportación
     ControlPanel.tsx       panel: pestañas y descarga del PDF
     ProductsSection.tsx    pestaña Productos: buscador, filtros y avisos
-    SignSection.tsx        pestaña Letrero: velo, logo, fuentes y cantidades
+    SignSection.tsx        pestaña Letrero: orientación, velo, logo, fuentes y cantidades
     PaperSection.tsx       pestaña Papel: hoja, mica, separación y calidad
     SignList.tsx           lista de productos con casillas
     PanelResizer.tsx       divisor arrastrable para el ancho del panel
     Preview.tsx            vista previa: hojas para imprimir o micas
     Pouch.tsx              mica con los letreros ya doblados
-    FreeSpaceDialog.tsx    aviso de espacio libre antes de descargar
+    DownloadDialog.tsx     copias de los grandes y aviso de espacio libre
     Gallery.tsx            un letrero en grande y descarga del PNG
     Scaled.tsx             reduce algo de tamaño real para que quepa en pantalla
     Sheet.tsx              hoja y letrero sin doblar, a tamaño real en cm

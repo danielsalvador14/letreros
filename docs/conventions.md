@@ -16,12 +16,13 @@ submódulo `.core-ai`. Aquí solo va lo que es exclusivo de este proyecto.
 ## Letreros
 
 - Las dos caras son idénticas y la de arriba va girada 180°. El doblez siempre está a la mitad de la hoja.
+- El grande es la excepción: una sola cara por hoja, sin doblez y con el texto a toda la altura.
 - En cada cara, el texto va en la mitad superior. La inferior queda metida en el producto y solo lleva el logo.
 - Una fila con errores se informa y no detiene a las demás.
 
 ## Antes de abrir el merge request
 
-- [ ] Si se tocó el letrero o la hoja: se probaron el PNG y el PDF con medianos y pequeños, con
+- [ ] Si se tocó el letrero o la hoja: se probaron el PNG y el PDF con grandes, medianos y pequeños, con
       nombres y precios largos.
 - [ ] Si se tocó la conexión: se probaron un enlace que no es de carpeta, una carpeta sin compartir, y
       crear un catálogo y abrirlo.

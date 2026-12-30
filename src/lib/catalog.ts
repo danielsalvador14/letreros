@@ -31,7 +31,7 @@ export function splitPrice(n: number): [string, string] {
   return [whole, cents];
 }
 
-const SIZES: Record<string, SignSize> = { mediano: 'mediano', pequeno: 'pequeno' };
+const SIZES: Record<string, SignSize> = { grande: 'grande', mediano: 'mediano', pequeno: 'pequeno' };
 const INACTIVE = ['no', 'false', 'falso', '0'];
 const stem = (file: string): string => fold(file).replace(/\.[a-z]+$/, '');
 
@@ -82,7 +82,7 @@ export function parseCatalog(
       return skip(product ? `«${product}» no está en la pestaña «Productos».` : 'Falta el nombre.');
     }
     const size = SIZES[fold(toText(get('tipo')))];
-    if (!size) return skip(`${name}: el tipo debe ser «mediano» o «pequeño».`);
+    if (!size) return skip(`${name}: el tipo debe ser «grande», «mediano» o «pequeño».`);
     const main = parsePrice(get('precio'));
     if (main === null) return skip(`${name}: el precio falta o no es válido.`);
 

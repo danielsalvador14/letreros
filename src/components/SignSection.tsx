@@ -12,10 +12,20 @@ interface SignSectionProps {
 
 const D = DEFAULT_SETTINGS;
 
-/** Sección «Letrero»: velo, logo, fondo, fuentes y texto de las cantidades. */
+/** Sección «Letrero»: orientación, velo, logo, fondo, fuentes y texto de las cantidades. */
 export default function SignSection({ settings, onChange }: SignSectionProps) {
   return (
     <Section>
+      <FieldLabel>Letreros grandes</FieldLabel>
+      <Segmented
+        options={[
+          { value: 'vertical', label: 'Vertical' },
+          { value: 'horizontal', label: 'Horizontal' },
+        ]}
+        value={settings.orientation}
+        def={D.orientation}
+        onChange={(orientation) => onChange({ orientation })}
+      />
       <FieldLabel value={settings.veil} def={D.veil} onReset={(veil) => onChange({ veil })}>
         Velo sobre la foto
       </FieldLabel>

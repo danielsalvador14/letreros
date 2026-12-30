@@ -49,7 +49,7 @@ pestaña, con los datos escritos a mano, siguen funcionando.
 | Columna | Qué lleva |
 |---|---|
 | `producto` | La `clave` del producto. La app solo la usa en los avisos |
-| `tipo` | Obligatorio: `mediano` o `pequeño` |
+| `tipo` | Obligatorio: `grande`, `mediano` o `pequeño` |
 | `activo` | Vacía o «sí» para mostrarlo; «no» para ocultarlo |
 | `nombre` | Obligatorio |
 | `descripcion` | Opcional: «Hot Nuts Habanero» |
@@ -60,6 +60,12 @@ pestaña, con los datos escritos a mano, siguen funcionando.
 | `ubicacion`, `ubicacion2`, `ubicacion3` | Opcionales. En el PDF sale una copia por ubicación |
 
 El orden de las columnas no importa. Puedes agregar otras; la app no las muestra.
+
+**Si tu hoja es anterior a los letreros grandes**, su lista de `tipo` no acepta `grande`. Agrégalo una sola vez:
+
+1. En `Precios`, selecciona una celda de `tipo` y abre **Datos → Validación de datos**.
+2. Abre la regla de esa columna y pulsa **Agregar otro elemento**.
+3. Escribe `grande` y pulsa **Listo**.
 
 ### Productos
 

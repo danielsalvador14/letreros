@@ -32,14 +32,14 @@ App.tsx  ── guarda las carpetas conocidas (localStorage) y, según haya una 
   └─ Workspace.tsx  estado: catálogo, settings, selección y exportación
        ├─ ControlPanel.tsx  pestañas y descarga del PDF
        │    ├─ ProductsSection  buscador, filtros, avisos y SignList (lista con casillas)
-       │    ├─ SignSection      velo, logo, fuentes y cantidades
+       │    ├─ SignSection      orientación, velo, logo, fuentes y cantidades
        │    └─ PaperSection     hoja, mica, separación, calidad y guías
        ├─ PanelResizer.tsx  (divisor; no se monta en celular)
        ├─ Gallery.tsx       ventana con una sola cara y la descarga en PNG
-       ├─ FreeSpaceDialog   aviso de espacio libre en la última mica, antes de descargar
+       ├─ DownloadDialog    antes de descargar: copias de los grandes y espacio libre en la última mica
        └─ Preview.tsx       hojas para imprimir o micas (Scaled ajusta el tamaño a la pantalla)
             ├─ Pouch → SignFace  letreros ya doblados en la mica; no se exporta
-            └─ Sheet → Piece (dos caras) → SignFace → FitBox (reduce el texto para que quepa) → PriceTag
+            └─ Sheet → Piece (dos caras; el grande, una) → SignFace → FitBox (reduce el texto para que quepa) → PriceTag
 ```
 
 ### Dónde está cada cosa
@@ -56,13 +56,14 @@ Rutas dentro de `src/`; los nombres sin extensión son componentes.
 | Copias y orden por ubicación | `printList` en `lib/catalog.ts` |
 | Orden de las hojas y letreros por hoja | `layoutSheets` y `PER_SHEET` en `lib/dimensions.ts` |
 | Tamaño del letrero según la mica | `faceSize` en `lib/dimensions.ts` |
-| Reparto en micas y aviso de espacio libre | `layoutPouches` y `freeSpace` en `lib/dimensions.ts`; `FreeSpaceDialog` |
+| Reparto en micas y aviso de espacio libre | `layoutPouches` y `freeSpace` en `lib/dimensions.ts`; `DownloadDialog` |
+| Orientación y copias de los grandes | `isTurned` en `lib/dimensions.ts` y `Sheet` / `DownloadDialog` y `copiesOf` en `lib/exportPdf.ts` |
 | Buscador, filtros, marcar y desmarcar | `ProductsSection` |
 | Renglón de la lista | `SignList` |
-| Ajustes de velo, logo, fuentes y cantidades | `SignSection` |
+| Ajustes de orientación, velo, logo, fuentes y cantidades | `SignSection` |
 | Ajustes de hoja, mica, separación, calidad y guías | `PaperSection` |
 | Aspecto de los controles (listas, deslizadores, ↺) | `ui` |
-| Tamaños y posición de los textos, velo, foto y logo | `SignFace` (`STYLES`, `VEILS`) |
+| Tamaños y posición de los textos, velo, foto y logo | `SignFace` (`STYLES`, `VEILS`, `LARGE_VEILS`) |
 | Signo $, centavos y cantidad | `PriceTag` |
 | Texto que no cabe o se encoge de más | `FitBox` y su `fitKey` en `SignFace` |
 | Formato de los números | `formatPrice` (lista) y `splitPrice` (letrero) en `lib/catalog.ts` |

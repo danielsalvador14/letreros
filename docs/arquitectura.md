@@ -21,8 +21,8 @@ Drive ─ source.ts ─ parseCatalog ─ labelUnits ─ printList ─ layoutShee
    así que cambiar ese ajuste no vuelve a pedir la hoja.
 4. **Qué se imprime** (`selected` en `Workspace`): quita los desmarcados; `printList` filtra por ubicación o repite los
    que van en varias.
-5. **Hojas** (`layoutSheets` en `lib/dimensions.ts`): no mezcla tipos; primero medianos, luego pequeños.
-   `layoutPouches` junta cada dos hojas en una mica: una hoja doblada es un renglón. Solo la última puede quedar incompleta.
+5. **Hojas** (`layoutSheets` en `lib/dimensions.ts`): no mezcla tipos; primero grandes, luego medianos y pequeños.
+   `layoutPouches` da una mica a cada grande y junta de dos en dos las demás hojas: una hoja doblada es un renglón. Solo la última puede quedar incompleta.
 6. **Dibujo** (`Sheet` → `Piece` → `SignFace`): a tamaño real, en cm de CSS. `Scaled` solo lo reduce en pantalla.
 7. **Archivo**: `Workspace.runExport` monta los nodos en `.export-area`, los captura y los desmonta.
 
@@ -60,6 +60,9 @@ cambiadas.
 
 El tamaño del letrero sale de la mica, no de la hoja: `faceSize` reparte lo que deja libre la separación, sin pasar
 de lo que cabe en la hoja. `Sheet` centra las piezas y reparte el sobrante; la vista `Pouch` nunca se exporta.
+
+El grande no se dobla: `pieceSize` es una sola cara. Horizontal, `Sheet` lo gira 90° para que todas las páginas del PDF sean
+verticales; el PNG y la galería lo muestran al derecho. Sus dos copias se repiten en `exportSheetsPdf` sin capturar otra vez.
 
 `FitBox` mide su contenido y baja `--fit` hasta que cabe. Funciona solo si los tamaños de adentro se multiplican
 por esa variable, y solo vuelve a medir cuando cambia `fitKey`.

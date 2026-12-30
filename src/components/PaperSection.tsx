@@ -44,9 +44,9 @@ export default function PaperSection({ settings, onChange }: PaperSectionProps) 
         <NumberField label="Ancho (cm)" min={MIN_POUCH.w} max={MAX_POUCH.w} value={pouch.w} def={D.pouch.w} onChange={(w) => onChange({ pouch: { ...pouch, w } })} />
         <NumberField label="Alto (cm)" min={MIN_POUCH.h} max={MAX_POUCH.h} value={pouch.h} def={D.pouch.h} onChange={(h) => onChange({ pouch: { ...pouch, h } })} />
       </div>
-      <FieldLabel>Letrero ya doblado</FieldLabel>
+      <FieldLabel>Cada cara del letrero</FieldLabel>
       <ul className="space-y-1 text-xs text-slate-300">
-        {(['mediano', 'pequeno'] as const).map((size) => {
+        {(['grande', 'mediano', 'pequeno'] as const).map((size) => {
           const { w, h } = faceSize(size, settings);
           return (
             <li key={size} className="flex justify-between">
